@@ -157,5 +157,8 @@
   },
   "0.4.1": {
     "en": "Minor fixes"
+  },
+  "0.4.2": {
+    "en": "Fixes lights (e.g. Philips Hue) sometimes showing as on while they are off."
   }
 }

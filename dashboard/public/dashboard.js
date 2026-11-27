@@ -171,6 +171,7 @@
       return device.measureType === 'combined' ? (device.measureTypes || []) : [device.measureType];
     }
     if (device.capability === 'sensor') return [device.sensorType];
+    if (device.capability === 'dim') return ['dim', 'onoff'];
     return HOMEY_CAPABILITY[device.capability] ? [HOMEY_CAPABILITY[device.capability]] : [];
   }
 
@@ -187,7 +188,11 @@
     if (value === undefined || value === null) return { text: '', active: false };
 
     if (first === 'onoff') return { text: value ? 'On' : 'Off', active: !!value };
-    if (first === 'dim') return { text: value > 0 ? Math.round(value * 100) + ' %' : 'Off', active: value > 0 };
+    if (first === 'dim') {
+      // Lights such as Hue keep a dim level while off; onoff decides.
+      var on = typeof values.onoff === 'boolean' ? values.onoff : value > 0;
+      return { text: on ? Math.round(value * 100) + ' %' : 'Off', active: on };
+    }
     if (first === 'locked') return { text: value ? 'Locked' : 'Unlocked', active: !!value };
     if (first === 'windowcoverings_set') return { text: Math.round(value * 100) + ' %', active: value > 0 };
     if (first === 'speaker_playing') return { text: value ? 'Playing' : 'Paused', active: !!value };
@@ -218,6 +223,7 @@
       try {
         var value = await window.Homey.api('GET', '/devices/' + encodeURIComponent(device.homeyId) + '/capabilities/' + encodeURIComponent(cap));
         if (value && typeof value === 'object' && 'value' in value) value = value.value;
+        else if (value && typeof value === 'object' && cap in value) value = value[cap]; // dim returns {dim, onoff}
         entry.values[cap] = value;
       } catch (error) {
         statusEl.title = 'Status unavailable: ' + error.message;

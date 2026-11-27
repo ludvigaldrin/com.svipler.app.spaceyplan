@@ -97,6 +97,7 @@ const dimRenderer = {
 
             if (response !== undefined) {
                 const { dim, onoff } = response;
+                if (typeof onoff === 'boolean') deviceEl.setAttribute('data-has-onoff', 'true');
                 deviceEl.setAttribute('data-state', onoff);
                 deviceEl.classList.toggle('on', onoff);
 
@@ -381,10 +382,10 @@ const dimRenderer = {
             // Update state attribute and class
             if (capability === 'dim') {
                 deviceEl.setAttribute('data-dim', value);
-                const isOn = value > 0;
+                const isOn = this.isOnAfterDim(deviceEl, value);
                 deviceEl.setAttribute('data-state', isOn);
                 deviceEl.classList.toggle('on', isOn);
-                value = isOn; // For image rules, treat any dim > 0 as "on"
+                value = isOn;
             } else {
                 deviceEl.setAttribute('data-state', value);
                 deviceEl.classList.toggle('on', value);
@@ -1112,8 +1113,9 @@ const dimRenderer = {
                     // Update the device element with the new dim value
                     deviceEl.setAttribute('data-dim', value);
 
-                    // Only update visual state, don't toggle onoff
-                    this.handleDeviceUpdate(deviceEl, value, 'dim');
+                    // Homey turns the light on for dim > 0 and off for 0; show that
+                    // now, the realtime onoff event confirms it.
+                    this.handleDeviceUpdate(deviceEl, value > 0, 'onoff');
                 } catch (error) {
                     Homey.api('POST', '/error', { message: `Error setting dim value: ${JSON.stringify(error)}` });
                 }
@@ -1137,20 +1139,14 @@ const dimRenderer = {
             if (!deviceEl) return;
 
             // Update state attribute and class
-            if (capability === 'dim') {
-                deviceEl.setAttribute('data-dim', value);
-                deviceEl.setAttribute('data-state', value > 0);
-                deviceEl.classList.toggle('on', value > 0);
-            } else if (capability === 'onoff') {
-                deviceEl.setAttribute('data-state', value);
-                deviceEl.classList.toggle('on', value);
-            }
+            if (capability === 'onoff') deviceEl.setAttribute('data-has-onoff', 'true');
+            const isOn = capability === 'dim' ? this.isOnAfterDim(deviceEl, value) : value;
 
             const deviceData = JSON.parse(deviceEl.getAttribute('data-device'));
             if (capability === 'dim') {
                 deviceData.dim = value;
             }
-            deviceData.state = capability === 'dim' ? value > 0 : value;
+            deviceData.state = isOn;
             deviceEl.setAttribute('data-device', JSON.stringify(deviceData));
 
             // Update visual state using existing method
@@ -1164,7 +1160,6 @@ const dimRenderer = {
                 // Update power button
                 const powerButton = modal.querySelector('.power-button');
                 if (powerButton) {
-                    const isOn = capability === 'dim' ? value > 0 : value;
                     powerButton.classList.toggle('on', isOn);
                 }
 
@@ -1186,6 +1181,16 @@ const dimRenderer = {
         } catch (error) {
             Homey.api('POST', '/error', { message: `Error in handleExternalUpdate: ${JSON.stringify(error)}` });
         }
+    },
+
+    // On/off comes from onoff. Many lights (e.g. Hue) keep and report a dim
+    // level while off, so a dim update must not switch the icon on. Only
+    // devices without onoff fall back to dim > 0.
+    isOnAfterDim(deviceEl, dim) {
+        if (deviceEl.getAttribute('data-has-onoff') === 'true') {
+            return deviceEl.getAttribute('data-state') === 'true';
+        }
+        return dim > 0;
     },
 
     setupExternalUpdates() {

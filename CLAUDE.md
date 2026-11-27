@@ -102,6 +102,10 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   as `dash_*.jpg` and served at `/media/`.
 
 ## Findings
+- 2026-11-27 (user report, v0.3.1): Hue lights report dim changes while off, and the
+  dim renderer set "on" for any dim > 0, so lights showed on until reload. On/off now
+  comes from onoff only (dim > 0 just for devices without onoff), widget and dashboard
+  tiles. Verified with a stubbed-DOM test only, not on a real Homey.
 - 2026-11-08: floor plan device icons are ~13 px in the lighting sheet and the
   `<img>` is the only tap target, so taps on a touch panel missed. Dashboard-only
   CSS (device-popup.css) pads the img to ~45 px. Lamps drawn into the plan image

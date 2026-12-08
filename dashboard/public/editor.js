@@ -202,6 +202,20 @@
             [['', 'None']].concat(data.devices.filter(function (d) { return d.capabilities.indexOf('measure_temperature') >= 0; })
               .map(function (d) { return [d.id, d.name]; })),
             dashboard.weatherDeviceId || '', function (v) { dashboard.weatherDeviceId = v || undefined; markDirty(); })) : null,
+          h('button', { class: 'btn small', text: 'Duplicate dashboard', onclick: function () {
+            var name = window.prompt('Name of the copy', dashboard.name + ' (copy)');
+            if (name === null) return;
+            name = name.trim() || dashboard.name + ' (copy)';
+            // Deep copy with every setting. Page, block and button ids are only
+            // unique within a dashboard, so they are kept: links between pages
+            // keep working and flow buttons fire the same flows as the original.
+            var copy = JSON.parse(JSON.stringify(dashboard));
+            copy.id = uid('d_');
+            copy.name = name;
+            data.dashboards.push(copy);
+            sel.dashboardId = copy.id; sel.pageId = null; sel.blockId = null; sel.picking = false;
+            ensureSelection(); markDirty(); render();
+          } }),
           h('button', { class: 'btn small danger', text: 'Delete dashboard', onclick: function () {
             if (!window.confirm('Delete dashboard "' + dashboard.name + '"?')) return;
             data.dashboards = data.dashboards.filter(function (d) { return d.id !== dashboard.id; });

@@ -81,7 +81,8 @@ class SpaceHomeyApp extends Homey.App {
         for (const block of page.blocks) {
           if (block.type !== 'buttons') continue;
           for (const item of block.items || []) {
-            if (item.kind !== 'flow') continue;
+            // A duplicated dashboard shares its buttons' ids with the original.
+            if (item.kind !== 'flow' || buttons.some(b => b.id === item.id)) continue;
             buttons.push({
               id: item.id,
               name: item.label || item.id,

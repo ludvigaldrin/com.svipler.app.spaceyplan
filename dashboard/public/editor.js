@@ -35,7 +35,7 @@
     quick: ['Quick actions', 'bolt', 'A row of equal buttons that turn chosen lights or devices on and off. Long press opens the device.'],
     music: ['Music', 'music_note', 'Now playing with album art, play controls, volume per room and for all linked rooms.'],
     camera: ['Cameras', 'videocam', 'A tile per camera with its latest picture. Tap for a large view, live where the camera supports it (Google Nest).'],
-    tabata: ['Tabata', 'timer', 'Interval timer for training. For now only a sound test, to check that the panel can play sound.'],
+    tabata: ['Tabata', 'timer', 'Interval timer for training: a card that opens the timer with countdown, work, rest, sets, cycles, beeps and presets.'],
     transit: ['Västtrafik', 'directions_bus', 'Next departures from a stop: time, line and delay. Needs your own free Västtrafik API keys.']
   };
 
@@ -363,7 +363,7 @@
       var picked = (block.deviceIds || []).map(function (id) { var d = data.devices.find(function (x) { return x.id === id; }); return d ? d.name : null; }).filter(Boolean);
       body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('music_note'), picked.length ? picked.join(', ') : 'All speakers']));
     } else if (block.type === 'tabata') {
-      body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('timer'), 'Tabata · sound test']));
+      body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('timer'), 'Tabata interval timer']));
     } else if (block.type === 'transit') {
       body.appendChild(h('div', { class: 'pv pv-wide' + (block.stopGid ? '' : ' dim') }, [icon('directions_bus'),
         block.stopGid ? block.stopName + ' · ' + (block.count || 2) + ' departures' : 'No stop chosen']));
@@ -801,7 +801,7 @@
 
     if (block.type === 'tabata') {
       f.push(field('Title (empty = "Tabata")', bound(block, 'title', null, refresh)));
-      f.push(h('p', { class: 'hint', text: 'Sound test only for now: two buttons that beep in two different ways, to see which one the panel can play.' }));
+      f.push(h('p', { class: 'hint', text: 'Times, sets and presets are set on the panel itself and remembered there. While the timer runs, the screensaver and back-to-start are held off.' }));
     }
 
     if (block.type === 'camera') {

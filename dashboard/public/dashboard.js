@@ -376,6 +376,7 @@
     }
   };
 
+  if (window.SpaceyTabata) blockRenderers.tabata = function (block) { return window.SpaceyTabata.block(block, makeContext()); };
   if (window.SpaceyCameras) blockRenderers.camera = function (block) { return window.SpaceyCameras.block(block, makeContext()); };
   if (window.SpaceyMusic) blockRenderers.music = function (block) { return window.SpaceyMusic.block(block, makeContext()); };
   Object.keys(window.SpaceyHomeBlocks || {}).forEach(function (type) {
@@ -684,10 +685,15 @@
 
   // ---- screensaver ----
 
+  // A running timer (tabata.js) holds off the screensaver and back to start.
+  var keepAwake = false;
+  window.__spKeepAwake = function (on) { keepAwake = !!on; activity(); };
+
   var saverTimer = null;
   function resetSaverTimer() {
     clearTimeout(saverTimer);
     els.saver.hidden = true;
+    if (keepAwake) return;
     var minutes = state.dashboard && parseInt(state.dashboard.screensaverMinutes, 10);
     if (!minutes) return;
     saverTimer = setTimeout(function () {
@@ -715,6 +721,7 @@
   }
   function resetHomeTimer() {
     clearTimeout(homeTimer);
+    if (keepAwake) return;
     var seconds = returnHomeSeconds();
     if (seconds) homeTimer = setTimeout(goHome, seconds * 1000);
   }

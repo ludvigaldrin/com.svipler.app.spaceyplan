@@ -1,0 +1,100 @@
+/* Tabata timer (tabata.js). No color-mix(), :has() or inset: the Shelly
+   Wall Display's WebView lacks them; colours use rgba(var(--x-rgb), a). */
+
+.tabata-sheet { transition: transform 0.22s ease, background 0.4s ease; }
+.tabata-sheet [hidden] { display: none !important; }
+.tabata-sheet.is-running {
+  min-height: 88vh;
+  background:
+    linear-gradient(180deg, rgba(var(--phase-rgb, 138, 138, 138), 0.38), rgba(var(--phase-rgb, 138, 138, 138), 0.08) 70%),
+    var(--sheet, var(--card));
+}
+
+/* setup */
+.tabata-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 10px 18px; margin-top: 18px; }
+.tabata-field {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 56px 84px 56px; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+}
+.tabata-field-icon {
+  width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: rgba(var(--field-rgb), 1); color: #fff; font-size: 24px;
+}
+.tabata-field-label { font-size: 1.1rem; line-height: 1.2; }
+.tabata-field-value { text-align: center; font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tabata-step {
+  width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--card-pressed); color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.tabata-step:active { background: rgba(var(--accent-rgb), 0.35); }
+.tabata-step .material-symbols-outlined { font-size: 28px; }
+
+.tabata-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 8px; flex-wrap: wrap; }
+.tabata-total { font-size: 1.3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tabata-start {
+  display: flex; align-items: center; gap: 10px; padding: 16px 40px; border-radius: 40px; border: 0;
+  background: var(--accent); color: #fff; font: inherit; font-size: 1.4rem; font-weight: 600; cursor: pointer;
+}
+.tabata-start .material-symbols-outlined { font-size: 34px; }
+.tabata-start:active { transform: scale(0.97); }
+
+.tabata-presets { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.tabata-presets-label { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.tabata-preset-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.tabata-chip { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
+.tabata-chip-load {
+  display: grid; gap: 2px; padding: 10px 14px; border: 0; background: none; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.tabata-chip-load span { color: var(--muted); font-size: 0.85rem; }
+.tabata-chip-del { border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); padding: 0 10px; cursor: pointer; }
+.tabata-preset-save { display: flex; gap: 10px; margin-top: 12px; }
+.tabata-preset-save input {
+  flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font: inherit; font-size: 1rem;
+}
+
+/* buttons shared by running and done views */
+.tabata-controls { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 24px; }
+.tabata-ctl {
+  display: flex; align-items: center; gap: 8px; padding: 14px 26px; border-radius: 40px;
+  border: 1px solid var(--line); background: var(--card-pressed); color: var(--text);
+  font: inherit; font-size: 1.15rem; cursor: pointer; touch-action: manipulation;
+}
+.tabata-ctl .material-symbols-outlined { font-size: 28px; }
+.tabata-ctl.primary { background: var(--text); color: var(--sheet, var(--card)); border-color: transparent; padding: 14px 36px; }
+.tabata-ctl.danger { color: var(--danger); }
+.tabata-ctl.small { padding: 10px 16px; font-size: 1rem; }
+.tabata-ctl:active { transform: scale(0.97); }
+
+/* running */
+.tabata-run { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 2vh; }
+.tabata-phase {
+  font-size: clamp(2rem, 6vh, 3.6rem); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: rgb(var(--phase-rgb, 138, 138, 138));
+}
+.tabata-where { font-size: 1.3rem; color: var(--muted); min-height: 1.6em; margin-top: 4px; }
+.tabata-time {
+  font-size: clamp(120px, 34vh, 360px); font-weight: 600; line-height: 1; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; margin: 1vh 0;
+}
+.tabata-sheet.is-paused .tabata-time { opacity: 0.45; }
+.tabata-bar { width: min(720px, 90%); height: 10px; border-radius: 6px; background: rgba(127, 127, 127, 0.25); overflow: hidden; }
+.tabata-bar-fill { height: 100%; width: 0; background: rgb(var(--phase-rgb, 138, 138, 138)); transition: width 0.1s linear; }
+.tabata-info { margin-top: 14px; font-size: 1.15rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tabata-awake { margin-top: 14px; }
+.tabata-wake-video { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+
+/* done */
+.tabata-done { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6vh 0 2vh; }
+.tabata-done-icon { font-size: 96px; color: var(--accent); }
+.tabata-done-title { font-size: 3rem; font-weight: 700; margin-top: 8px; }
+.tabata-done-sub { font-size: 1.3rem; color: var(--muted); margin-top: 6px; }
+
+@media (max-width: 560px) {
+  .tabata-field { grid-template-columns: 36px 1fr 48px 76px 48px; gap: 8px; }
+  .tabata-step { width: 48px; height: 48px; }
+  .tabata-field-icon { width: 36px; height: 36px; }
+}

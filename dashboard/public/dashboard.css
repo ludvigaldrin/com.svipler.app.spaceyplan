@@ -428,16 +428,6 @@ html, body {
 .climate-row .material-symbols-outlined { font-size: 20px; color: var(--muted); }
 .climate-value { font-variant-numeric: tabular-nums; }
 
-/* Tabata (sound test) */
-.tabata-buttons { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-.tabata-btn {
-  display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-radius: 12px;
-  border: 1px solid rgba(var(--accent-rgb), 0.5); background: rgba(var(--accent-rgb), 0.15);
-  color: var(--text); font: inherit; font-size: 1.05rem; cursor: pointer;
-}
-.tabata-btn:active { background: rgba(var(--accent-rgb), 0.35); }
-.tabata-status { margin-top: 10px; min-height: 1.2em; }
-
 /* Västtrafik departures */
 .transit-list { display: grid; gap: 12px; margin-top: 12px; }
 .transit-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }

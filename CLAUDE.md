@@ -44,9 +44,15 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   API paths and field names are from memory (docs need JS/login); verified only
   with stubbed responses and a static render, not yet against Västtrafik.
 
-- Tabata block `tabata` (2026-12-08): so far only a sound test in
-  `home-blocks.js`: "Pip 1" = Web Audio oscillator, "Pip 2" = <audio> with a WAV
-  generated in memory. Both heard in desktop Chrome; on the wall panel untested.
+- Tabata block `tabata` (2026-12-08): `dashboard/public/tabata.js` + `tabata.css`.
+  Card opens a sheet (like music) with the 8 settings of Ludvig's phone app
+  (countdown, warmup, work, rest, sets, recovery, cycles, cooldown), presets,
+  running view and beeps (Web Audio, else <audio> WAV; both heard on the panel
+  in the sound test). Settings/presets in the panel's localStorage `spTabata`.
+  While running, `window.__spKeepAwake` (dashboard.js) holds off screensaver and
+  back-to-start; the screen is kept on by Wake Lock (secure contexts only, so not
+  over http on the LAN) else a playing 2 px canvas-stream video. Whether that
+  keeps the Shelly's backlight on is unverified. Tested in desktop Chrome only.
 
 ## Decisions and why
 - Device popups (2026-11-08): `widgets/spacey-plan/public/device-popup.js`

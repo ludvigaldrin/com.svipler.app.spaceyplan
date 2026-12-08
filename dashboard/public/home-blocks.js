@@ -975,7 +975,8 @@
         requestAnimationFrame(function () {
           var h = Math.round(Math.min(window.innerHeight * 0.6, (plan.clientWidth || window.innerWidth) * 0.78));
           frame.style.height = h + 'px';
-          frame.src = '/widget/?floor=' + encodeURIComponent(group.id) + '&slot=' + encodeURIComponent('light_' + group.id) + '&h=' + h;
+          frame.src = '/widget/?floor=' + encodeURIComponent(group.id) + '&slot=' + encodeURIComponent('light_' + group.id) + '&h=' + h +
+            '&labels=' + encodeURIComponent((ctx.dashboard && ctx.dashboard.planLabelSize) || 'normal');
         });
         pane.appendChild(plan);
 

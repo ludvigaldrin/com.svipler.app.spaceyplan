@@ -16,6 +16,22 @@
       "hint": {
         "en": "Height of the widget in pixels (200-800)"
       }
+    },
+    {
+      "id": "labelSize",
+      "type": "dropdown",
+      "label": {
+        "en": "Size of values on the plan"
+      },
+      "value": "normal",
+      "values": [
+        { "id": "normal", "label": { "en": "Normal" } },
+        { "id": "large", "label": { "en": "Large" } },
+        { "id": "xlarge", "label": { "en": "Extra large" } }
+      ],
+      "hint": {
+        "en": "Temperatures, volumes and other readings shown on the floor plan. Larger is easier to read on a wall display."
+      }
     }
   ],
   "api": {

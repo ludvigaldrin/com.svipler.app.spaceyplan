@@ -193,6 +193,8 @@
             input.addEventListener('input', function () { dashboard.accent = input.value; markDirty(); });
             return input;
           })()),
+          field('Values on floor plans', select([['normal', 'Normal'], ['large', 'Large'], ['xlarge', 'Extra large']],
+            dashboard.planLabelSize || 'normal', function (v) { dashboard.planLabelSize = v === 'normal' ? undefined : v; markDirty(); })),
           field('Screensaver (min, 0 = off)', bound(dashboard, 'screensaverMinutes', { type: 'number', min: 0 })),
           field('Back to start after (s, 0 = off)', bound(dashboard, 'returnHomeSeconds', { type: 'number', min: 0, max: 3600, placeholder: '30' })),
           h('label', { class: 'check' }, [(function () {

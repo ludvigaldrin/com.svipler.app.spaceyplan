@@ -338,7 +338,8 @@
       var height = Math.round(window.innerHeight * 0.7);
       frame.style.height = height + 'px';
       frame.src = '/widget/?floor=' + encodeURIComponent(block.floorId) +
-        '&slot=' + encodeURIComponent(block.id) + '&h=' + height;
+        '&slot=' + encodeURIComponent(block.id) + '&h=' + height +
+        '&labels=' + encodeURIComponent((state.dashboard && state.dashboard.planLabelSize) || 'normal');
       frame.setAttribute('title', 'Floor plan');
       return frame;
     },

@@ -153,7 +153,7 @@
     },
     getSettings: function () {
       var h = parseInt(params.get('h'), 10);
-      return { widgetHeight: h > 0 ? h : Math.round(window.innerHeight * 0.8) };
+      return { widgetHeight: h > 0 ? h : Math.round(window.innerHeight * 0.8), labelSize: params.get('labels') || 'normal' };
     },
     getWidgetInstanceId: function () {
       return Promise.resolve(clientId);

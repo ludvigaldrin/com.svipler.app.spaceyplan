@@ -198,6 +198,9 @@ async function onHomeyReady(_Homey) {
 
     const settings = Homey.getSettings();
     const widgetHeight = settings.widgetHeight || 400; // fallback to 400 if not set
+    // Size of the readings on the plan (widget setting labelSize).
+    const LABEL_SCALES = { normal: 1, large: 1.5, xlarge: 2 };
+    document.documentElement.style.setProperty('--sp-label-scale', LABEL_SCALES[settings.labelSize] || 1);
 
     await Homey.setHeight(widgetHeight);
     

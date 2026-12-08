@@ -43,6 +43,8 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   never sent to the browser. **Never commit Ludvig's own Västtrafik keys.**
   API paths and field names are from memory (docs need JS/login); verified only
   with stubbed responses and a static render, not yet against Västtrafik.
+  Works on the real Homey (Ludvig, 2026-12-08). Block option `minMinutes`
+  (default 1): departures leaving sooner, by estimated time, are hidden.
 
 - Tabata block `tabata` (2026-12-08): `dashboard/public/tabata.js` + `tabata.css`.
   Card opens a sheet (like music) with the 8 settings of Ludvig's phone app

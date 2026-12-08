@@ -283,13 +283,17 @@
 
     var latest = null;
     var count = block.count || 2;
+    // Departures sooner than this cannot be reached (e.g. the walk to the stop).
+    var minMinutes = block.minMinutes || 1;
 
     function paint() {
       if (!latest) return;
       body.replaceChildren();
       var list = latest.departures.filter(function (d) {
-        // Departures leaving now (under a minute) are of no use; skip them.
-        return Date.parse(d.estimated || d.planned) - Date.now() >= 30000;
+        // Skip departures leaving sooner than minMinutes (shown rounded, so
+        // 4.5 min counts as 5). The estimated time is used, so a late bus
+        // that now leaves later than minMinutes is shown again.
+        return Date.parse(d.estimated || d.planned) - Date.now() >= (minMinutes - 0.5) * 60000;
       }).slice(0, count);
       if (!list.length) { body.appendChild(el('p', 'hint', T.none)); return; }
       list.forEach(function (d) {
@@ -333,7 +337,7 @@
 
     function load() {
       // A few spare departures, so cancelled or just-left ones can be skipped.
-      ctx.api('GET', '/transit/departures/' + encodeURIComponent(block.stopGid) + '?limit=' + Math.min(10, count + 2)).then(function (result) {
+      ctx.api('GET', '/transit/departures/' + encodeURIComponent(block.stopGid) + '?limit=' + Math.min(10, count + 2 + Math.ceil(minMinutes / 3))).then(function (result) {
         latest = result;
         paint();
       }).catch(function (error) {

@@ -587,6 +587,8 @@
     f.push(results);
 
     f.push(field('Departures shown', bound(block, 'count', { type: 'number', min: 1, max: 10, placeholder: '2' }, refresh)));
+    f.push(field('Hide departures leaving within (min)', bound(block, 'minMinutes', { type: 'number', min: 1, max: 60, placeholder: '1' }, refresh)));
+    f.push(h('p', { class: 'hint', text: 'E.g. 5 if it takes 5 minutes to walk to the stop. Delays count: a late bus is shown again once it leaves later than that.' }));
     f.push(field('Title (empty = name of the stop)', bound(block, 'title', null, refresh)));
   }
 

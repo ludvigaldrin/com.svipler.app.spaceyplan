@@ -233,12 +233,12 @@
 
   var TRANSIT_TEXT = {
     sv: {
-      title: 'Avgångar', now: 'Nu', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
+      title: 'Avgångar', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
       early: function (m) { return m + ' min tidig'; }, cancelled: 'Inställd', platform: 'Läge', none: 'Inga avgångar de närmaste timmarna.',
       chooseStop: 'Välj hållplats i editorn.', noKeys: 'Lägg in dina Västtrafik-nycklar i editorn.', failed: 'Avgångar saknas: '
     },
     en: {
-      title: 'Departures', now: 'Now', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
+      title: 'Departures', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
       early: function (m) { return m + ' min early'; }, cancelled: 'Cancelled', platform: 'Stop', none: 'No departures in the next few hours.',
       chooseStop: 'Choose a stop in the editor.', noKeys: 'Add your Västtrafik API keys in the editor.', failed: 'Departures unavailable: '
     }
@@ -288,7 +288,8 @@
       if (!latest) return;
       body.replaceChildren();
       var list = latest.departures.filter(function (d) {
-        return Date.parse(d.estimated || d.planned) > Date.now() - 60000;
+        // Departures leaving now (under a minute) are of no use; skip them.
+        return Date.parse(d.estimated || d.planned) - Date.now() >= 30000;
       }).slice(0, count);
       if (!list.length) { body.appendChild(el('p', 'hint', T.none)); return; }
       list.forEach(function (d) {
@@ -313,7 +314,7 @@
           when.appendChild(el('div', 'transit-clock', clock(d.planned)));
         } else {
           var mins = Math.round((Date.parse(d.estimated || d.planned) - Date.now()) / 60000);
-          when.appendChild(el('div', 'transit-in', mins <= 0 ? T.now : T.min(mins)));
+          when.appendChild(el('div', 'transit-in', T.min(Math.max(1, mins))));
           var times = el('div', 'transit-clock');
           if (d.delayMinutes && d.delayMinutes > 0) {
             times.appendChild(el('s', null, clock(d.planned)));

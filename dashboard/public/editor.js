@@ -34,7 +34,8 @@
     lighting: ['Floors', 'home', 'A summary card that opens the floor plans with everything placed on them per room: lights, doors, motion and climate, with filters.'],
     quick: ['Quick actions', 'bolt', 'A row of equal buttons that turn chosen lights or devices on and off. Long press opens the device.'],
     music: ['Music', 'music_note', 'Now playing with album art, play controls, volume per room and for all linked rooms.'],
-    camera: ['Cameras', 'videocam', 'A tile per camera with its latest picture. Tap for a large view, live where the camera supports it (Google Nest).']
+    camera: ['Cameras', 'videocam', 'A tile per camera with its latest picture. Tap for a large view, live where the camera supports it (Google Nest).'],
+    transit: ['Västtrafik', 'directions_bus', 'Next departures from a stop: time, line and delay. Needs your own free Västtrafik API keys.']
   };
 
   function uid(prefix) { return prefix + Math.random().toString(36).slice(2, 9); }
@@ -360,6 +361,9 @@
     } else if (block.type === 'music') {
       var picked = (block.deviceIds || []).map(function (id) { var d = data.devices.find(function (x) { return x.id === id; }); return d ? d.name : null; }).filter(Boolean);
       body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('music_note'), picked.length ? picked.join(', ') : 'All speakers']));
+    } else if (block.type === 'transit') {
+      body.appendChild(h('div', { class: 'pv pv-wide' + (block.stopGid ? '' : ' dim') }, [icon('directions_bus'),
+        block.stopGid ? block.stopName + ' · ' + (block.count || 2) + ' departures' : 'No stop chosen']));
     } else if (block.type === 'camera') {
       var cams = (block.deviceIds || []).map(function (id) { var d = data.devices.find(function (x) { return x.id === id; }); return d ? d.name : null; }).filter(Boolean);
       body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('videocam'), cams.length ? cams.join(' · ') : 'All cameras']));
@@ -508,6 +512,78 @@
   }
 
   // ---- right: settings of the selected block ----
+
+  // Västtrafik block: the API keys (shared by every transit block, kept on the
+  // Homey; the secret is never sent back here), a stop search and the count.
+  function transitFields(block, f, refresh) {
+    var keyBox = h('div', { class: 'stack transit-keys' });
+    var help = h('div', { class: 'hint transit-help', hidden: true }, [
+      h('strong', { text: 'Getting your own Västtrafik keys (free)' }),
+      h('ol', null, [
+        h('li', null, ['Go to ', h('a', { href: 'https://developer.vasttrafik.se', target: '_blank', rel: 'noopener', text: 'developer.vasttrafik.se' }), ' and create an account, then log in.']),
+        h('li', { text: 'Create a new application (any name, e.g. "Homey").' }),
+        h('li', { text: 'Subscribe the application to the API "Planera Resa v4".' }),
+        h('li', { text: 'Copy the application\'s "Klientidentifierare" (client id) and "Hemlighet" (secret) into the fields here and press Save keys.' })
+      ]),
+      h('p', { text: 'The keys are stored on your Homey only and used by every Västtrafik block.' })
+    ]);
+    var helpButton = h('button', { class: 'btn small icon-only', type: 'button', title: 'How do I get keys?', onclick: function () { help.hidden = !help.hidden; } }, [icon('help')]);
+    var idInput = h('input', { placeholder: 'Klientidentifierare', autocomplete: 'off', spellcheck: 'false' });
+    var secretInput = h('input', { type: 'password', placeholder: 'Hemlighet', autocomplete: 'new-password' });
+    var keyStatus = h('p', { class: 'hint', text: 'Checking keys…' });
+    var saveKeys = h('button', { class: 'btn small', type: 'button', text: 'Save keys', onclick: function () {
+      keyStatus.className = 'hint'; keyStatus.textContent = 'Checking the keys with Västtrafik…';
+      api('POST', '/transit/credentials', { clientId: idInput.value, clientSecret: secretInput.value }).then(function (status) {
+        secretInput.value = '';
+        showKeyStatus(status);
+      }).catch(function (error) {
+        keyStatus.className = 'hint error'; keyStatus.textContent = error.message;
+      });
+    } });
+    function showKeyStatus(status) {
+      idInput.value = status.clientId || '';
+      secretInput.placeholder = status.configured ? 'Hemlighet (saved, leave empty to keep)' : 'Hemlighet';
+      keyStatus.className = 'hint' + (status.configured ? '' : ' error');
+      keyStatus.textContent = status.configured ? 'Keys saved and accepted by Västtrafik.' : 'No keys yet. Press ? for how to get them.';
+    }
+    api('GET', '/transit/credentials').then(showKeyStatus).catch(function (error) {
+      keyStatus.className = 'hint error'; keyStatus.textContent = 'Could not read the keys: ' + error.message;
+    });
+    keyBox.appendChild(h('div', { class: 'side-label transit-keys-head' }, ['Västtrafik API keys', helpButton]));
+    keyBox.appendChild(help);
+    keyBox.appendChild(field('Client id', idInput));
+    keyBox.appendChild(field('Secret', secretInput));
+    keyBox.appendChild(saveKeys);
+    keyBox.appendChild(keyStatus);
+    f.push(keyBox);
+
+    f.push(h('div', { class: 'side-label', text: 'Stop' }));
+    f.push(h('p', { class: block.stopGid ? 'hint' : 'hint error', text: block.stopGid ? 'Chosen: ' + block.stopName : 'No stop chosen yet.' }));
+    var searchInput = h('input', { type: 'search', placeholder: 'Search for a stop, e.g. Brunnsparken' });
+    var results = h('div', { class: 'stack transit-results' });
+    var search = function () {
+      var q = searchInput.value.trim();
+      if (q.length < 2) { results.replaceChildren(h('p', { class: 'hint', text: 'Type at least 2 letters.' })); return; }
+      results.replaceChildren(h('p', { class: 'hint', text: 'Searching…' }));
+      api('GET', '/transit/stops?q=' + encodeURIComponent(q)).then(function (stops) {
+        if (!stops.length) { results.replaceChildren(h('p', { class: 'hint', text: 'No stops found.' })); return; }
+        results.replaceChildren.apply(results, stops.map(function (stop) {
+          return h('button', { class: 'side-item', type: 'button', onclick: function () {
+            block.stopGid = stop.gid; block.stopName = stop.name;
+            markDirty(); render();
+          } }, [icon('directions_bus'), stop.name]);
+        }));
+      }).catch(function (error) {
+        results.replaceChildren(h('p', { class: 'hint error', text: 'Search failed: ' + error.message }));
+      });
+    };
+    searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    f.push(h('div', { class: 'item-row' }, [searchInput, h('button', { class: 'btn small', type: 'button', text: 'Search', onclick: search })]));
+    f.push(results);
+
+    f.push(field('Departures shown', bound(block, 'count', { type: 'number', min: 1, max: 10, placeholder: '2' }, refresh)));
+    f.push(field('Title (empty = name of the stop)', bound(block, 'title', null, refresh)));
+  }
 
   function renderRight() {
     var page = currentPage();
@@ -717,6 +793,8 @@
       f.push(quickPicker);
       f.push(h('p', { class: 'hint', text: 'Lights and other on/off devices. Tap toggles, long press opens the device.' }));
     }
+
+    if (block.type === 'transit') transitFields(block, f, refresh);
 
     if (block.type === 'camera') {
       f.push(field('Title (empty = "Cameras")', bound(block, 'title', null, refresh)));

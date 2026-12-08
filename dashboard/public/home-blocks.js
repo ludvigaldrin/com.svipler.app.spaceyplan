@@ -229,6 +229,123 @@
     return card;
   }
 
+  // ---- Västtrafik departures card ----
+
+  var TRANSIT_TEXT = {
+    sv: {
+      title: 'Avgångar', now: 'Nu', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
+      early: function (m) { return m + ' min tidig'; }, cancelled: 'Inställd', platform: 'Läge', none: 'Inga avgångar de närmaste timmarna.',
+      chooseStop: 'Välj hållplats i editorn.', noKeys: 'Lägg in dina Västtrafik-nycklar i editorn.', failed: 'Avgångar saknas: '
+    },
+    en: {
+      title: 'Departures', now: 'Now', min: function (m) { return m + ' min'; }, late: function (m) { return '+' + m + ' min'; },
+      early: function (m) { return m + ' min early'; }, cancelled: 'Cancelled', platform: 'Stop', none: 'No departures in the next few hours.',
+      chooseStop: 'Choose a stop in the editor.', noKeys: 'Add your Västtrafik API keys in the editor.', failed: 'Departures unavailable: '
+    }
+  };
+
+  // Line colours come from Västtrafik as hex; older WebViews (Shelly) reject
+  // #rrggbbaa, so only #rgb / #rrggbb are used.
+  function safeColor(value) {
+    if (typeof value !== 'string') return null;
+    var m = /^#([0-9a-f]{6}|[0-9a-f]{3})([0-9a-f]{2})?$/i.exec(value.trim());
+    return m ? '#' + m[1] : null;
+  }
+
+  function transitSymbol(mode) {
+    if (mode === 'tram') return 'tram';
+    if (mode === 'train') return 'train';
+    if (mode === 'ferry') return 'directions_boat';
+    return 'directions_bus';
+  }
+
+  function clock(iso) {
+    var d = new Date(iso);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  function transitCard(block, ctx) {
+    var el = ctx.el;
+    var lang = language(ctx.dashboard);
+    var T = TRANSIT_TEXT[lang];
+    var card = el('section', 'card transit-card');
+    var head = el('div', 'card-head');
+    head.appendChild(ctx.symbol('directions_bus', 'card-head-icon'));
+    head.appendChild(el('span', null, block.title || block.stopName || T.title));
+    card.appendChild(head);
+    var body = el('div', 'transit-list');
+    card.appendChild(body);
+
+    if (!block.stopGid) {
+      body.appendChild(el('p', 'hint', T.chooseStop));
+      return card;
+    }
+
+    var latest = null;
+    var count = block.count || 2;
+
+    function paint() {
+      if (!latest) return;
+      body.replaceChildren();
+      var list = latest.departures.filter(function (d) {
+        return Date.parse(d.estimated || d.planned) > Date.now() - 60000;
+      }).slice(0, count);
+      if (!list.length) { body.appendChild(el('p', 'hint', T.none)); return; }
+      list.forEach(function (d) {
+        var row = el('div', 'transit-row' + (d.cancelled ? ' is-cancelled' : ''));
+        var badge = el('span', 'transit-line', d.line);
+        var bg = safeColor(d.background), fg = safeColor(d.foreground);
+        if (bg) badge.style.background = bg;
+        if (fg) badge.style.color = fg;
+        row.appendChild(badge);
+
+        var info = el('div', 'transit-info');
+        var dir = el('div', 'transit-direction');
+        dir.appendChild(ctx.symbol(transitSymbol(d.mode)));
+        dir.appendChild(el('span', null, d.direction));
+        info.appendChild(dir);
+        if (d.platform) info.appendChild(el('div', 'transit-platform', T.platform + ' ' + d.platform));
+        row.appendChild(info);
+
+        var when = el('div', 'transit-when');
+        if (d.cancelled) {
+          when.appendChild(el('div', 'transit-in transit-bad', T.cancelled));
+          when.appendChild(el('div', 'transit-clock', clock(d.planned)));
+        } else {
+          var mins = Math.round((Date.parse(d.estimated || d.planned) - Date.now()) / 60000);
+          when.appendChild(el('div', 'transit-in', mins <= 0 ? T.now : T.min(mins)));
+          var times = el('div', 'transit-clock');
+          if (d.delayMinutes && d.delayMinutes > 0) {
+            times.appendChild(el('s', null, clock(d.planned)));
+            times.appendChild(el('span', 'transit-bad', ' ' + clock(d.estimated) + ' (' + T.late(d.delayMinutes) + ')'));
+          } else if (d.delayMinutes && d.delayMinutes < 0) {
+            times.appendChild(el('span', 'transit-bad', clock(d.estimated) + ' (' + T.early(-d.delayMinutes) + ')'));
+          } else {
+            times.textContent = clock(d.planned);
+          }
+          when.appendChild(times);
+        }
+        row.appendChild(when);
+        body.appendChild(row);
+      });
+    }
+
+    function load() {
+      // A few spare departures, so cancelled or just-left ones can be skipped.
+      ctx.api('GET', '/transit/departures/' + encodeURIComponent(block.stopGid) + '?limit=' + Math.min(10, count + 2)).then(function (result) {
+        latest = result;
+        paint();
+      }).catch(function (error) {
+        var keys = /keys are not set/i.test(error.message);
+        body.replaceChildren(el('p', 'hint error', keys ? T.noKeys : T.failed + error.message));
+      });
+    }
+    load();
+    ctx.every(60000, load);
+    ctx.every(15000, paint);
+    return card;
+  }
+
   // ---- indoor climate card ----
 
   function climateCard(block, ctx) {
@@ -1042,6 +1159,7 @@
     weather: weatherCard,
     climate: climateCard,
     lighting: lighting,
-    quick: quick
+    quick: quick,
+    transit: transitCard
   };
 })();

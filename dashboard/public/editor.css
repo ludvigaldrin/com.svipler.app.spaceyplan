@@ -166,3 +166,11 @@ input[type="color"] { padding: 2px; height: 38px; width: 56px; }
 .blocks-grid > .bcard { grid-column: 1 / -1; }
 .pv-hero { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; grid-column: 1 / -1; }
 .page-icon { width: 130px; }
+
+/* Västtrafik block settings */
+.transit-keys-head { display: flex; align-items: center; justify-content: space-between; }
+.btn.icon-only { padding: 2px 6px; line-height: 0; }
+.btn.icon-only .material-symbols-outlined { font-size: 18px; }
+.transit-help ol { margin: 6px 0; padding-left: 18px; }
+.transit-help li { margin: 3px 0; }
+.transit-results .side-item { width: 100%; }

@@ -428,6 +428,24 @@ html, body {
 .climate-row .material-symbols-outlined { font-size: 20px; color: var(--muted); }
 .climate-value { font-variant-numeric: tabular-nums; }
 
+/* Västtrafik departures */
+.transit-list { display: grid; gap: 12px; margin-top: 12px; }
+.transit-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.transit-row.is-cancelled .transit-line, .transit-row.is-cancelled .transit-info { opacity: 0.5; }
+.transit-line {
+  min-width: 44px; padding: 6px 8px; border-radius: 8px; text-align: center;
+  font-weight: 700; font-size: 1.05rem; background: var(--accent); color: #fff;
+}
+.transit-info { min-width: 0; }
+.transit-direction { display: flex; align-items: center; gap: 6px; font-size: 1rem; }
+.transit-direction span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transit-direction .material-symbols-outlined { font-size: 18px; color: var(--muted); }
+.transit-platform { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.transit-when { text-align: right; font-variant-numeric: tabular-nums; }
+.transit-in { font-size: 1.35rem; font-weight: 600; line-height: 1.1; }
+.transit-clock { color: var(--muted); font-size: 0.85rem; margin-top: 2px; white-space: nowrap; }
+.transit-bad { color: var(--danger); }
+
 /* lighting summary */
 .lighting-card {
   display: flex;

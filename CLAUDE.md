@@ -36,6 +36,14 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   sheets close by swiping down; in `evening` the header photo and top bar are
   fixed and the cards scroll over the photo.
 
+- Västtrafik block `transit` (2026-12-08): card in `home-blocks.js`, data in
+  `lib/Vasttrafik.js` (Planera Resa v4: /token client_credentials, /pr/v4
+  locations/by-text and stop-areas/:gid/departures; cached 30 s). Each user's own
+  keys live in Homey setting `vasttrafik` {clientId, clientSecret}; the secret is
+  never sent to the browser. **Never commit Ludvig's own Västtrafik keys.**
+  API paths and field names are from memory (docs need JS/login); verified only
+  with stubbed responses and a static render, not yet against Västtrafik.
+
 ## Decisions and why
 - Device popups (2026-11-08): `widgets/spacey-plan/public/device-popup.js`
   replaces `showDeviceModal` of the onoff, dim, measure and sensor renderers with one

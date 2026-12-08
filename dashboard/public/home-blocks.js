@@ -229,6 +229,91 @@
     return card;
   }
 
+  // ---- Tabata (for now: sound test) ----
+  // Two ways to make a beep, since wall panel WebViews differ: Web Audio
+  // (oscillator) and an <audio> element playing a WAV generated in memory.
+
+  var audioCtx = null;
+
+  function beepWebAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.reject(new Error('Web Audio is not supported'));
+    if (!audioCtx) audioCtx = new Ctx();
+    return Promise.resolve(audioCtx.state === 'suspended' ? audioCtx.resume() : null).then(function () {
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var t = audioCtx.currentTime;
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.8, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.55);
+      return 'Web Audio (' + audioCtx.state + ', ' + audioCtx.sampleRate + ' Hz)';
+    });
+  }
+
+  var beepUrl = null;
+  function beepWavUrl() {
+    if (beepUrl) return beepUrl;
+    var rate = 22050, seconds = 0.5, n = Math.floor(rate * seconds);
+    var buffer = new ArrayBuffer(44 + n * 2), v = new DataView(buffer);
+    var str = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var env = Math.min(1, i / 200, (n - i) / 2000);
+      v.setInt16(44 + i * 2, Math.sin(2 * Math.PI * 660 * i / rate) * 0.8 * env * 32767, true);
+    }
+    beepUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    return beepUrl;
+  }
+
+  function beepAudioElement() {
+    var audio = new Audio(beepWavUrl());
+    audio.volume = 1;
+    var played = audio.play();
+    return Promise.resolve(played).then(function () { return '<audio> element (WAV)'; });
+  }
+
+  function tabataCard(block, ctx) {
+    var el = ctx.el;
+    var sv = language(ctx.dashboard) === 'sv';
+    var card = el('section', 'card tabata-card');
+    var head = el('div', 'card-head');
+    head.appendChild(ctx.symbol('timer', 'card-head-icon'));
+    head.appendChild(el('span', null, block.title || 'Tabata'));
+    card.appendChild(head);
+    card.appendChild(el('p', 'hint', sv ? 'Ljudtest: tryck på knapparna och lyssna.' : 'Sound test: press the buttons and listen.'));
+    var row = el('div', 'tabata-buttons');
+    var status = el('p', 'hint tabata-status', '');
+    function button(label, play) {
+      var b = el('button', 'tabata-btn');
+      b.type = 'button';
+      b.appendChild(ctx.symbol('volume_up'));
+      b.appendChild(el('span', null, label));
+      b.addEventListener('click', function () {
+        status.className = 'hint tabata-status';
+        status.textContent = sv ? 'Spelar…' : 'Playing…';
+        play().then(function (how) {
+          status.textContent = (sv ? 'Spelade via ' : 'Played via ') + how + (sv ? '. Hördes det?' : '. Did you hear it?');
+        }).catch(function (error) {
+          status.className = 'hint error tabata-status';
+          status.textContent = (sv ? 'Gick inte att spela: ' : 'Could not play: ') + (error && error.message || error);
+        });
+      });
+      return b;
+    }
+    row.appendChild(button(sv ? 'Pip 1' : 'Beep 1', beepWebAudio));
+    row.appendChild(button(sv ? 'Pip 2' : 'Beep 2', beepAudioElement));
+    card.appendChild(row);
+    card.appendChild(status);
+    return card;
+  }
+
   // ---- Västtrafik departures card ----
 
   var TRANSIT_TEXT = {
@@ -1161,6 +1246,7 @@
     climate: climateCard,
     lighting: lighting,
     quick: quick,
-    transit: transitCard
+    transit: transitCard,
+    tabata: tabataCard
   };
 })();

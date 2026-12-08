@@ -44,6 +44,10 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   API paths and field names are from memory (docs need JS/login); verified only
   with stubbed responses and a static render, not yet against Västtrafik.
 
+- Tabata block `tabata` (2026-12-08): so far only a sound test in
+  `home-blocks.js`: "Pip 1" = Web Audio oscillator, "Pip 2" = <audio> with a WAV
+  generated in memory. Both heard in desktop Chrome; on the wall panel untested.
+
 ## Decisions and why
 - Device popups (2026-11-08): `widgets/spacey-plan/public/device-popup.js`
   replaces `showDeviceModal` of the onoff, dim, measure and sensor renderers with one

@@ -50,6 +50,10 @@ const floorManager = {
     // shows, instead of a generic/default device photo that doesn't convey
     // what's being measured.
     getDeviceIconHTML(device, altText) {
+        if (device.capability === 'variable') {
+            const icons = { boolean: 'toggle_on', number: 'pin', string: 'text_fields' };
+            return `<span class="material-symbols-outlined measure-marker-icon">${icons[device.variableType] || 'data_object'}</span>`;
+        }
         if (device.capability === 'measure') {
             const iconName = this.getMeasureIconName(device.measureType);
             return `<span class="material-symbols-outlined measure-marker-icon">${iconName}</span>`;
@@ -899,6 +903,8 @@ const floorManager = {
                 capabilityText = 'On/Off';
             } else if (device.capability === 'sensor') {
                 capabilityText = device.sensorType === 'alarm_motion' ? 'Motion' : 'Contact';
+            } else if (device.capability === 'variable') {
+                capabilityText = 'Variable';
             }
 
             // Get icon source - use base64 if available, or the semantic

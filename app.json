@@ -60,6 +60,11 @@
       "path": "/devices",
       "public": false
     },
+    "getVariables": {
+      "method": "get",
+      "path": "/variables",
+      "public": false
+    },
     "getIconByName": {
       "method": "GET",
       "path": "/icons/:iconName"
@@ -150,6 +155,10 @@
         "getDevices": {
           "method": "GET",
           "path": "/devices"
+        },
+        "getVariable": {
+          "method": "GET",
+          "path": "/variables/:variableId"
         },
         "getFloorDevices": {
           "method": "GET",

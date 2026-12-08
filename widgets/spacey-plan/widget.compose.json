@@ -43,6 +43,10 @@
       "method": "GET",
       "path": "/devices"
     },
+    "getVariable": {
+      "method": "GET",
+      "path": "/variables/:variableId"
+    },
     "getFloorDevices": {
       "method": "GET",
       "path": "/floors/:floorId/devices"

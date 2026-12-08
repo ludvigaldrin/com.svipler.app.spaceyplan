@@ -59,6 +59,11 @@
       "path": "/devices",
       "public": false
     },
+    "getVariables": {
+      "method": "get",
+      "path": "/variables",
+      "public": false
+    },
     "getIconByName": {
       "method": "GET",
       "path": "/icons/:iconName"

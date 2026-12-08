@@ -24,6 +24,11 @@ module.exports = {
         return await homey.app.getDevices();
     },
 
+    // Homey Logic variables, to place on a floor plan
+    async getVariables({ homey }) {
+        return await require('./lib/Variables').listVariables(homey.app);
+    },
+
     async getIconByName({ homey, params }) {
         try {
             const { iconName } = params;

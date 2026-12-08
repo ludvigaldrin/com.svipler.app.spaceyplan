@@ -8,6 +8,7 @@ const handlers = require('../../lib/handlers');
 module.exports = {
   getFloors: handlers.getFloors,
   getDevices: handlers.getDevices,
+  getVariable: handlers.getVariable,
   getFloorDevices: handlers.getFloorDevices,
   getFloorProblems: handlers.getFloorProblems,
   getSelectedFloors: handlers.getSelectedFloors,

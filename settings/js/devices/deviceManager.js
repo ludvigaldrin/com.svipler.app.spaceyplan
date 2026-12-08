@@ -1,5 +1,10 @@
 // True for measure_* and meter_* capabilities, including sub-capabilities
 // such as "meter_power.daily" or "measure_power.grid_active_power".
+function escapeVarHTML(text) {
+    return String(text === undefined || text === null ? '' : text)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function isMeasureCapability(cap) {
     return typeof cap === 'string' && (cap.indexOf('measure_') === 0 || cap.indexOf('meter_') === 0);
 }
@@ -19,6 +24,8 @@ const deviceManager = {
     currentFloorId: null,
     supportedCapabilities: ['onoff', 'dim', 'alarm_motion', 'alarm_contact', 'alarm_smoke', 'alarm_co', 'alarm_water', 'alarm_heat', 'alarm_tamper', 'alarm_presence', 'alarm_intrusion', 'alarm_generic', 'measure_temperature', 'measure_humidity', 'locked', 'windowcoverings_set', 'speaker_playing', 'target_temperature', 'homealarm_state', 'ajax_security_mode', 'ajax_hub_chime_enabled', 'ajax_chime_status', 'washer_status', 'dryer_status', 'mower_status'],
     devices: [], // Cache for devices
+    variables: [], // Homey Logic variables, placeable like devices
+    variablesError: null,
 
     async initialize() {
         try {
@@ -33,6 +40,84 @@ const deviceManager = {
         } catch (err) {
             window.logError('Failed to initialize device manager:', err);
         }
+        try {
+            this.variables = await this.Homey.api('GET', '/variables');
+        } catch (err) {
+            this.variablesError = err.message || String(err);
+            window.logError('Failed to load Homey variables:', err);
+        }
+    },
+
+    // Logic variables matching the search, as a section below the devices.
+    variablesSectionHTML(searchTerm) {
+        if (this.variablesError) {
+            return `<div class="variables-section"><div class="variables-head">Homey variables</div>
+                <div class="error-state">Could not load variables: ${escapeVarHTML(this.variablesError)}</div></div>`;
+        }
+        const term = (searchTerm || '').toLowerCase();
+        const list = (this.variables || []).filter(v => !term || (v.name || '').toLowerCase().includes(term));
+        if (!list.length) return '';
+        const typeName = { boolean: 'Yes/No', number: 'Number', string: 'Text' };
+        return `<div class="variables-section"><div class="variables-head">Homey variables</div>${list.map(v => {
+            const added = this.isVariableAdded(v.id);
+            return `<div class="device-item variable-item">
+                <div class="device-header">
+                    <div class="device-icon"><span class="material-symbols-outlined">data_object</span></div>
+                    <div class="device-name">${escapeVarHTML(v.name)}</div>
+                </div>
+                <div class="capabilities-section"><div class="capability-row">
+                    <span class="capability-name">Variable (${typeName[v.type] || v.type})</span>
+                    <button class="add-variable-btn ${added ? 'added' : ''}" data-variable-id="${escapeVarHTML(v.id)}" ${added ? 'disabled' : ''}>${added ? 'Added' : 'Add'}</button>
+                </div></div>
+            </div>`;
+        }).join('')}</div>`;
+    },
+
+    isVariableAdded(variableId) {
+        const floor = floorManager.floors.find(f => f.id === this.currentFloorId);
+        return !!(floor && floor.devices && floor.devices.some(d => d.id === `var-${variableId}`));
+    },
+
+    setupVariableButtonHandlers() {
+        document.querySelectorAll('.add-variable-btn').forEach(button => {
+            if (button.disabled) return;
+            button.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const variable = (this.variables || []).find(v => v.id === button.dataset.variableId);
+                if (!variable) return;
+                button.disabled = true;
+                button.textContent = 'Adding...';
+                try {
+                    await this.addVariableToFloor(variable);
+                    button.textContent = 'Added';
+                    button.classList.add('added');
+                } catch (err) {
+                    window.logError('Failed to add variable:', err);
+                    this.Homey.alert(err.message || 'Failed to add variable');
+                    button.disabled = false;
+                    button.textContent = 'Add';
+                }
+            });
+        });
+    },
+
+    async addVariableToFloor(variable) {
+        const floor = floorManager.floors.find(f => f.id === this.currentFloorId);
+        if (!floor) throw new Error('Current floor not found');
+        floor.devices.push({
+            id: `var-${variable.id}`,
+            homeyId: `var:${variable.id}`,
+            name: variable.name,
+            capability: 'variable',
+            variableId: variable.id,
+            variableType: variable.type,
+            position: { x: 50, y: 50 },
+            rules: [],
+            iconOverride: null
+        });
+        await this.Homey.set('floors', floorManager.floors);
+        floorManager.renderDevicesList(floor.devices);
+        floorManager.renderFloorPlanDevices(floor);
     },
 
     setupDeviceDialog() {
@@ -67,11 +152,6 @@ const deviceManager = {
                         const deviceName = (device.name || '').toLowerCase();
                         return deviceName.includes(searchTerm);
                     });
-
-                    if (filteredDevices.length === 0) {
-                        searchResults.innerHTML = '<div class="no-results">No devices found</div>';
-                        return;
-                    }
 
                     this.updateSearchResults(searchTerm, filteredDevices);
 
@@ -271,15 +351,18 @@ const deviceManager = {
             return deviceInfo.outerHTML;
         }).join('');
 
-        // If no supported devices found after filtering
-        if (!html.trim()) {
-            resultsContainer.innerHTML = '<div class="no-results">No supported devices found</div>';
+        const variablesHTML = this.variablesSectionHTML(searchTerm);
+
+        // If no supported devices or variables found after filtering
+        if (!html.trim() && !variablesHTML) {
+            resultsContainer.innerHTML = '<div class="no-results">No supported devices or variables found</div>';
             return;
         }
 
-        resultsContainer.innerHTML = html;
+        resultsContainer.innerHTML = html + variablesHTML;
         this.setupCapabilityButtonHandlers(filteredDevices);
         this.setupUnsupportedToggles();
+        this.setupVariableButtonHandlers();
     },
 
     getCapabilityDisplayName(capabilityId) {

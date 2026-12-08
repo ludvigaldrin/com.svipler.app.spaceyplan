@@ -390,3 +390,7 @@
 .floor-plan-device:hover .device-tooltip {
     opacity: 1;
 }
+/* Homey Logic variables in the add-device dialog */
+.variables-section { margin-top: 12px; }
+.variables-head { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #888; margin: 8px 0; }
+.variable-item .device-icon .material-symbols-outlined { font-size: 26px; color: #666; }

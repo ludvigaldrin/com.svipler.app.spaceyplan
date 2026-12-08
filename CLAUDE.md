@@ -126,6 +126,18 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
 - Hero images are uploaded from the editor (resized to 2000 px JPEG) to userdata
   as `dash_*.jpg` and served at `/media/`.
 
+- Value size on plans (2026-12-08, forum request): widget setting `labelSize`
+  (normal/large/xlarge = scale 1/1.5/2 via CSS var `--sp-label-scale` on
+  `.measure-value-label`/`.speaker-value-label`); dashboard setting
+  `planLabelSize` passes `&labels=` to plan frames. Column spacing between
+  Homey widgets (same post) is Homey's own layout: not ours to change.
+- Homey Logic variables on plans (2026-12-08, forum request): placed like a
+  device with homeyId `var:<variableId>`, capability `variable`
+  (`capabilities/variable.js`, `lib/Variables.js`). Settings dialog lists them
+  under the devices; widget route `GET /variables/:variableId`; live via
+  `api.logic` event `variable.update` in SubscriptionManager. Tap shows the
+  name. Verified with a stubbed Homey only, not yet on the real Homey.
+
 ## Findings
 - 2026-11-27 (user report, v0.3.1): Hue lights report dim changes while off, and the
   dim renderer set "on" for any dim > 0, so lights showed on until reload. On/off now

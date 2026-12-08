@@ -770,6 +770,8 @@
 
     if (block.type === 'quick') {
       f.push(field('Title (optional)', bound(block, 'title', null, refresh)));
+      f.push(field('Buttons per row (empty = as many as fit)', bound(block, 'columns', { type: 'number', min: 1, max: 8, placeholder: 'Auto' }, refresh)));
+      f.push(h('p', { class: 'hint', text: 'With a number set, the buttons always fill the width, also on a shorter last row.' }));
       f.push(h('div', { class: 'side-label', text: 'Buttons, in order' }));
       block.items = block.items || [];
       block.items.forEach(function (item, i) {

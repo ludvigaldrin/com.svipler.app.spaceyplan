@@ -82,6 +82,8 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
 - Quick actions block `quick` (2026-11-08): equal buttons for chosen on/off
   devices above Belysning on `hemma` (Spottar Hall Nedre, Spottar Tv-rum).
   Tap toggles onoff (or dim 0/1), long press opens the device popup.
+  2026-12-08 (Ludvig): optional `columns` (buttons per row, 1-8); then the
+  buttons stretch to fill each row, a shorter last row too (flex). Empty = auto.
 - Keep, don't refetch (2026-11-08, Ludvig): pages are rendered once and kept
   hidden; lighting and music sheets are kept hidden with their floor plans.
   Only status is live: SSE updates, and after the stream reconnects or the

@@ -1014,6 +1014,12 @@
     var wrap = el('section', 'quick-block');
     if (block.title) wrap.appendChild(el('h3', 'block-title', block.title));
     var row = el('div', 'quick-row');
+    // Fixed buttons per row: they stretch to fill it, also a shorter last row.
+    var perRow = parseInt(block.columns, 10);
+    if (perRow >= 1) {
+      row.classList.add('quick-cols');
+      row.style.setProperty('--quick-cols', perRow);
+    }
     wrap.appendChild(row);
     var status = el('p', 'hint error quick-status');
     status.hidden = true;

@@ -718,6 +718,9 @@ html, body {
 /* quick actions: equal buttons, as many per row as fit */
 .quick-block { margin-bottom: 16px; }
 .quick-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+/* chosen number per row; every row is filled, a shorter last row too */
+.quick-row.quick-cols { display: flex; flex-wrap: wrap; }
+.quick-row.quick-cols > .quick-btn { flex: 1 1 calc((100% - (var(--quick-cols) - 1) * 12px) / var(--quick-cols)); min-width: 0; }
 .quick-btn {
   display: flex; align-items: center; gap: 12px;
   min-width: 0; min-height: 68px;

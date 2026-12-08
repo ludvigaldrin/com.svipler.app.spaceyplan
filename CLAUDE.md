@@ -98,6 +98,11 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   also keeps the screensaver from starting while someone uses a plan.
   Verified on the fake backend only.
 - Cards in one row stretch to equal height (`.page > .card`), by request.
+- Duplicate dashboard (2026-12-08, Ludvig): editor > Dashboard settings >
+  "Duplicate dashboard" deep-copies it under a new name and id. Page, block and
+  button ids are kept (unique per dashboard only), so links work and the copy's
+  flow buttons fire the same flows; getFlowButtons lists each id once.
+  Verified only by the validator, not in a browser.
 - Hero images are uploaded from the editor (resized to 2000 px JPEG) to userdata
   as `dash_*.jpg` and served at `/media/`.
 

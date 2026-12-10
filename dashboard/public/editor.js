@@ -15,7 +15,17 @@
     frame: document.getElementById('previewFrame')
   };
 
-  var data = { dashboards: [], floors: [], zones: [], devices: [] };
+  var data = { dashboards: [], floors: [], zones: [], devices: [], flows: null, flowsError: null };
+  var iconPickerFor = null; // id of the button item whose icon grid is open
+
+  // Icons offered by the icon picker (Material Symbols names). Any other
+  // name can still be typed.
+  var BUTTON_ICONS = ['play_arrow', 'power_settings_new', 'lightbulb', 'light_off', 'wb_sunny', 'bedtime',
+    'nights_stay', 'home', 'door_front', 'garage', 'lock', 'lock_open', 'shield', 'notifications', 'alarm',
+    'thermostat', 'local_fire_department', 'ac_unit', 'mode_fan', 'water_drop', 'shower', 'bathtub',
+    'blinds', 'curtains', 'window', 'tv', 'speaker', 'music_note', 'movie', 'restaurant', 'coffee',
+    'local_laundry_service', 'dishwasher', 'vacuum', 'yard', 'pool', 'directions_car', 'ev_station',
+    'pets', 'child_care', 'celebration', 'favorite', 'star', 'logout', 'login', 'flight', 'schedule', 'bolt'];
   var sel = { dashboardId: null, pageId: null, blockId: null, picking: false };
   var dirty = false;
 
@@ -315,18 +325,37 @@
     return box;
   }
 
+  // Buttons drawn like on the panel: a fixed number per row that fill it
+  // (also a shorter last row), or as many as fit when perRow is empty.
+  function previewRow(items, perRow, heightClass) {
+    var row = h('div', { class: 'pv-wide pv-row ' + heightClass + (perRow ? ' fixed' : '') });
+    if (perRow) row.style.setProperty('--n', perRow);
+    items.forEach(function (b) {
+      row.appendChild(h('div', { class: 'pv pv-btn' }, [icon(b.icon), h('span', { class: 'pv-btn-name', text: b.name })]));
+    });
+    return row;
+  }
+
   function preview(block) {
-    var cols = Math.max(1, Math.min(4, block.columns || 2));
+    var cols = Math.max(1, Math.min(block.type === 'buttons' ? 8 : 4, block.columns || 2));
     var body = h('div', { class: 'bcard-body', style: '--cols:' + cols });
 
     if (block.type === 'floorplan') {
       body.appendChild(floorPreview(block));
     } else if (block.type === 'buttons') {
-      body.classList.add('squares');
-      (block.items || []).forEach(function (item) {
-        body.appendChild(h('div', { class: 'pv sq' }, [icon(item.kind === 'device' ? 'lightbulb' : (item.icon || 'play_arrow')), item.label || 'Button']));
+      var buttonItems = (block.items || []).map(function (item) {
+        var device = item.kind === 'device' ? data.devices.find(function (d) { return d.id === item.homeyId; }) : null;
+        return {
+          icon: item.kind === 'device' ? 'lightbulb' : (item.icon || 'play_arrow'),
+          name: item.label || (device ? device.name : (item.kind === 'device' ? 'Choose a device' : 'Button'))
+        };
       });
-      if (!(block.items || []).length) body.appendChild(h('div', { class: 'pv pv-wide dim', text: 'No buttons yet' }));
+      if (!buttonItems.length) body.appendChild(h('div', { class: 'pv pv-wide dim', text: 'No buttons yet' }));
+      else if (block.columns) body.appendChild(previewRow(buttonItems, block.columns, 'pv-h-' + (block.buttonHeight || 'medium')));
+      else {
+        body.classList.add('squares');
+        buttonItems.forEach(function (b) { body.appendChild(h('div', { class: 'pv sq' }, [icon(b.icon), b.name])); });
+      }
     } else if (block.type === 'room') {
       body.appendChild(h('div', { class: 'pv pv-wide dim', text: zoneName(block.zoneId) + ' · filled automatically' }));
     } else if (block.type === 'devices') {
@@ -359,8 +388,13 @@
       var views = { light: 'Lighting', all: 'Everything', security: 'Security', climate: 'Climate' };
       body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('home'), (views[block.startFilter] || 'Lighting') + ' · ' + floors]));
     } else if (block.type === 'quick') {
-      var names = (block.items || []).map(function (i) { var d = data.devices.find(function (x) { return x.id === i.homeyId; }); return i.label || (d ? d.name : 'Missing device'); });
-      body.appendChild(h('div', { class: 'pv pv-wide' + (names.length ? '' : ' dim') }, [icon('bolt'), names.length ? names.join(' · ') : 'No devices yet']));
+      var quickItems = (block.items || []).map(function (i) {
+        var d = data.devices.find(function (x) { return x.id === i.homeyId; });
+        return { icon: 'lightbulb', name: i.label || (d ? d.name : 'Missing device') };
+      });
+      if (block.title) body.appendChild(h('div', { class: 'pv-wide pv-title', text: block.title }));
+      if (quickItems.length) body.appendChild(previewRow(quickItems, block.columns, 'pv-h-small'));
+      else body.appendChild(h('div', { class: 'pv pv-wide dim' }, [icon('bolt'), 'No devices yet']));
     } else if (block.type === 'music') {
       var picked = (block.deviceIds || []).map(function (id) { var d = data.devices.find(function (x) { return x.id === id; }); return d ? d.name : null; }).filter(Boolean);
       body.appendChild(h('div', { class: 'pv pv-wide' }, [icon('music_note'), picked.length ? picked.join(', ') : 'All speakers']));
@@ -432,7 +466,9 @@
       var meta = TYPES[block.type] || [block.type, 'help', ''];
       var title = block.title || block.text || block.label || (block.type === 'floorplan' ? floorName(block.floorId) : '');
       var chips = [h('span', { class: 'chip', text: meta[0] })];
-      if (block.columns && ['buttons', 'room', 'devices'].indexOf(block.type) >= 0) {
+      if (block.columns && ['buttons', 'quick'].indexOf(block.type) >= 0) {
+        chips.push(h('span', { class: 'chip soft', text: block.columns + ' per row' }));
+      } else if (block.columns && ['room', 'devices'].indexOf(block.type) >= 0) {
         chips.push(h('span', { class: 'chip soft', text: block.columns + (block.columns === 1 ? ' column' : ' columns') }));
       }
       if (block.visibleOn) chips.push(h('span', { class: 'chip soft', text: block.visibleOn === 'small' ? 'small screens' : 'large screens' }));
@@ -629,6 +665,64 @@
       } }));
     });
     return wrap;
+  }
+
+  function heightSegment(block) {
+    var wrap = h('div', { class: 'seg' });
+    [['small', 'Low'], ['medium', 'Normal'], ['large', 'Tall']].forEach(function (o) {
+      var current = block.buttonHeight || 'medium';
+      wrap.appendChild(h('button', { class: current === o[0] ? 'on' : '', text: o[1], onclick: function () {
+        block.buttonHeight = o[0] === 'medium' ? undefined : o[0];
+        markDirty(); render();
+      } }));
+    });
+    return wrap;
+  }
+
+  // Button showing the item's icon; opens the icon grid under the row.
+  function iconButton(item) {
+    return h('button', { class: 'btn icon-pick', title: 'Choose icon', onclick: function () {
+      iconPickerFor = iconPickerFor === item.id ? null : item.id;
+      render();
+    } }, [icon(item.icon || 'play_arrow'), h('span', { text: 'Icon' })]);
+  }
+
+  function iconGrid(item) {
+    var grid = h('div', { class: 'icon-grid' }, BUTTON_ICONS.map(function (name) {
+      return h('button', { class: 'icon-cell' + ((item.icon || 'play_arrow') === name ? ' on' : ''), title: name, onclick: function () {
+        item.icon = name; iconPickerFor = null; markDirty(); render();
+      } }, [icon(name)]);
+    }));
+    return h('div', { class: 'icon-picker' }, [
+      grid,
+      field('Or type any Material Symbols name', bound(item, 'icon', { placeholder: 'e.g. bedtime' }, function () { renderCenter(); }))
+    ]);
+  }
+
+  // Which Flow a flow button starts. Empty = the "Dashboard button pressed" card.
+  function flowPicker(item) {
+    var node = h('select', null, [h('option', { value: '', text: 'Flow card "Dashboard button pressed"' })]);
+    var flows = data.flows || [];
+    var known = flows.some(function (fl) { return fl.id === item.flowId; });
+    if (item.flowId && !known) {
+      node.appendChild(h('option', { value: item.flowId, text: data.flows ? 'Missing Flow' : 'Loading Flows…' }));
+    }
+    [['flow', 'Flows'], ['advanced', 'Advanced Flows']].forEach(function (g) {
+      var list = flows.filter(function (fl) { return fl.type === g[0]; });
+      if (!list.length) return;
+      node.appendChild(h('optgroup', { label: g[1] }, list.map(function (fl) {
+        var text = (fl.folder ? fl.folder + ' / ' : '') + fl.name + (fl.enabled ? '' : ' (off)');
+        return h('option', { value: fl.id, text: text });
+      })));
+    });
+    node.value = item.flowId || '';
+    node.addEventListener('change', function () {
+      var chosen = flows.find(function (fl) { return fl.id === node.value; });
+      if (chosen) { item.flowId = chosen.id; item.flowType = chosen.type; }
+      else { delete item.flowId; delete item.flowType; }
+      markDirty();
+    });
+    return node;
   }
 
   function widthSegment(block) {
@@ -862,7 +956,14 @@
         block.pageId || '', function (v) { block.pageId = v; markDirty(); renderCenter(); })));
     }
 
-    if (block.type === 'buttons' || block.type === 'room' || block.type === 'devices') {
+    if (block.type === 'buttons') {
+      f.push(field('Title', bound(block, 'title', null, refresh)));
+      f.push(field('Buttons per row (empty = as many as fit)', bound(block, 'columns', { type: 'number', min: 1, max: 8, placeholder: 'Auto' }, refresh)));
+      f.push(h('p', { class: 'hint', text: 'With a number set, the buttons always fill the width, also on a shorter last row.' }));
+      f.push(field('Button height', heightSegment(block)));
+    }
+
+    if (block.type === 'room' || block.type === 'devices') {
       f.push(field('Title', bound(block, 'title', null, refresh)));
       f.push(field('Columns', segment(block, 'columns', [1, 2, 3, 4])));
       f.push(h('p', { class: 'hint', text: 'Maximum. Narrow screens use fewer automatically.' }));
@@ -877,32 +978,40 @@
     if (block.type === 'buttons') {
       f.push(h('div', { class: 'side-label', text: 'Content' }));
       block.items = block.items || [];
+      var onOffDevices = data.devices.filter(function (d) { return d.capabilities.indexOf('onoff') >= 0 || d.capabilities.indexOf('dim') >= 0; });
       block.items.forEach(function (item, i) {
-        var onOffDevices = data.devices.filter(function (d) { return d.capabilities.indexOf('onoff') >= 0 || d.capabilities.indexOf('dim') >= 0; });
-        var rowParts = [
-          bound(item, 'label', { placeholder: 'Label' }, refresh),
-          bound(item, 'icon', { placeholder: 'Icon, e.g. bedtime' }, refresh),
+        var moveButton = function (to) { block.items.splice(to, 0, block.items.splice(i, 1)[0]); markDirty(); render(); };
+        var parts = [
           select([['flow', 'Runs a Flow'], ['device', 'Controls a device']], item.kind || 'flow', function (v) {
             item.kind = v; markDirty(); render();
-          })
+          }),
+          h('button', { class: 'btn small', text: '↑', title: 'Earlier', disabled: i === 0, onclick: function () { moveButton(i - 1); } }),
+          h('button', { class: 'btn small', text: '↓', title: 'Later', disabled: i === block.items.length - 1, onclick: function () { moveButton(i + 1); } }),
+          h('button', { class: 'btn small danger', text: '×', title: 'Remove', onclick: function () { block.items.splice(i, 1); markDirty(); render(); } }),
+          bound(item, 'label', { placeholder: item.kind === 'device' ? 'Label (empty = device name)' : 'Label' }, refresh)
         ];
         if (item.kind === 'device') {
-          rowParts.push(select([['', 'Choose a device']].concat(onOffDevices.map(function (d) { return [d.id, d.name]; })),
+          parts.push(select([['', 'Choose a device']].concat(onOffDevices.map(function (d) { return [d.id, d.name]; })),
             item.homeyId || '', function (v) {
               var device = data.devices.find(function (d) { return d.id === v; });
               item.homeyId = v;
               item.capability = device && device.capabilities.indexOf('dim') >= 0 ? 'dim' : 'onoff';
               markDirty(); renderCenter();
             }));
+        } else {
+          parts.push(iconButton(item));
+          parts.push(flowPicker(item));
         }
-        rowParts.push(h('button', { class: 'btn small danger', text: '×', title: 'Remove', onclick: function () { block.items.splice(i, 1); markDirty(); render(); } }));
-        f.push(h('div', { class: 'item-row' }, rowParts));
+        var row = h('div', { class: 'item-row button-item' }, parts);
+        if (item.kind !== 'device' && iconPickerFor === item.id) row.appendChild(iconGrid(item));
+        f.push(row);
       });
       f.push(h('button', { class: 'btn', text: '+ Add button', onclick: function () {
         block.items.push({ id: uid('i_'), kind: 'flow', label: 'Button', icon: 'play_arrow' });
         markDirty(); render();
       } }));
-      f.push(h('p', { class: 'hint', text: '"Runs a Flow": in a Flow use WHEN "Dashboard button … was pressed" and choose the button. "Controls a device" shows the own tile of the device with icon and live status, no Flow needed.' }));
+      if (data.flowsError) f.push(h('p', { class: 'hint error', text: 'Could not list your Flows: ' + data.flowsError }));
+      f.push(h('p', { class: 'hint', text: '"Runs a Flow": choose the Flow to start. Or leave it on "Flow card" and in a Flow use WHEN "Dashboard button … was pressed". "Controls a device" shows the device with icon and live status, no Flow needed.' }));
     }
 
     if (block.type === 'devices') {
@@ -1014,6 +1123,12 @@
       data.floors = results[1];
       data.zones = results[2].sort(function (a, b) { return a.name.localeCompare(b.name); });
       data.devices = results[3];
+      // Flows are only needed by the buttons block; a failure shows there.
+      api('GET', '/homeyFlows').then(function (flows) {
+        data.flows = flows; render();
+      }, function (error) {
+        data.flowsError = error.message; render();
+      });
     } catch (error) {
       els.center.replaceChildren(h('p', { class: 'hint error', text: 'Could not load: ' + error.message }));
       return;

@@ -86,7 +86,9 @@ class SpaceHomeyApp extends Homey.App {
             buttons.push({
               id: item.id,
               name: item.label || item.id,
-              description: `${dashboard.name} / ${page.name}`
+              description: `${dashboard.name} / ${page.name}`,
+              flowId: item.flowId || null,
+              flowType: item.flowType === 'advanced' ? 'advanced' : 'flow'
             });
           }
         }
@@ -96,11 +98,18 @@ class SpaceHomeyApp extends Homey.App {
   }
 
   async pressFlowButton(buttonId) {
+    const button = (await this.getFlowButtons()).find(b => b.id === buttonId);
+    if (!button) throw new Error(`Unknown button: ${buttonId}`);
+    // A button with a chosen Flow starts it directly (owner API token, scope
+    // homey.flow.start). Only Flows saved on a button can be started this way.
+    if (button.flowId) {
+      if (button.flowType === 'advanced') await this.api.flow.triggerAdvancedFlow({ id: button.flowId });
+      else await this.api.flow.triggerFlow({ id: button.flowId });
+      return;
+    }
     if (!this.dashboardButtonTrigger) {
       throw new Error('Dashboard button trigger card not registered');
     }
-    const button = (await this.getFlowButtons()).find(b => b.id === buttonId);
-    if (!button) throw new Error(`Unknown button: ${buttonId}`);
     await this.dashboardButtonTrigger.trigger({ buttonId: button.id, label: button.name }, { buttonId: button.id });
   }
 

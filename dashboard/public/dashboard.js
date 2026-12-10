@@ -306,6 +306,13 @@
       var wrap = el('section', 'block');
       if (block.title) wrap.appendChild(el('h3', 'block-title', block.title));
       var grid = gridFor(block);
+      // A chosen number per row: the buttons stretch to fill every row, a
+      // shorter last row too, like quick actions. Height: small/medium/large.
+      if (parseInt(block.columns, 10) >= 1) {
+        grid.classList.add('fill');
+        grid.style.setProperty('--cols', Math.min(parseInt(block.columns, 10), 8));
+        grid.classList.add('btn-h-' + (block.buttonHeight || 'medium'));
+      }
       wrap.appendChild(grid);
       var items = block.items || [];
 

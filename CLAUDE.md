@@ -125,6 +125,16 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   button ids are kept (unique per dashboard only), so links work and the copy's
   flow buttons fire the same flows; getFlowButtons lists each id once.
   Verified only by the validator, not in a browser.
+- Buttons block (2026-12-10, Ludvig): a flow button can pick one of the user's
+  Flows/Advanced Flows (`flowId`, `flowType`; list via `GET /homeyFlows`); the
+  press then starts it directly with `api.flow.triggerFlow`/`triggerAdvancedFlow`
+  (owner API token, scope homey.flow.start), else the `spaceyplan_button` card
+  fires as before. The old comment in app.js said Athom blocks apps from
+  starting Flows; with the owner token the scope should be there, but this is
+  verified only on the fake backend, not on the real Homey. Icon picker grid in
+  the editor. `columns` (1-8) now means "this many per row, rows filled" like
+  quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
+  Editor previews draw buttons and quick actions as filled button rows.
 - Hero images are uploaded from the editor (resized to 2000 px JPEG) to userdata
   as `dash_*.jpg` and served at `/media/`.
 

@@ -141,7 +141,7 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   (page classes `page-hero-bg place-*`, page min-height 100vh). `spread` also
   spaces the rows inside buttons/quick blocks that have a number per row.
   The slot must not get a z-index, or the photo paints over the cards.
-  Verified on the fake backend in desktop Chrome only, not on the Shelly.
+  Works on the real Homey (Ludvig, 2026-12-10).
 - Hero images are uploaded from the editor (resized to 2000 px JPEG) to userdata
   as `dash_*.jpg` and served at `/media/`.
 

@@ -43,10 +43,9 @@ class SpaceHomeyApp extends Homey.App {
     }
 
     // Register the Flow trigger card used by the per-device "Run Flow"
-    // button (speakers, window coverings, ...). Apps aren't allowed to
-    // trigger a user's existing Flows directly (Athom blocks this on
-    // purpose), so instead we expose our own trigger card — the user builds
-    // "WHEN this trigger THEN <their action>" themselves.
+    // button (speakers, window coverings, ...): the user builds "WHEN this
+    // trigger THEN <their action>". (Dashboard buttons can also start a
+    // chosen Flow directly through the owner API token; see pressFlowButton.)
     try {
       this.flowButtonTrigger = this.homey.flow.getTriggerCard('spaceyplan_speaker_button');
     } catch (error) {

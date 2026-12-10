@@ -455,6 +455,11 @@
         continue;
       }
       var node = result.node;
+      // A header image used as background: the page fills the screen and its
+      // cards sit at the top, middle, bottom or spread evenly.
+      if (block.type === 'hero' && block.layout === 'background') {
+        pane.classList.add('page-hero-bg', 'place-' + (block.place || 'top'));
+      }
       if (block.visibleOn === 'small') node.classList.add('only-small');
       if (block.visibleOn === 'large') node.classList.add('only-large');
       var span = parseInt(block.span, 10);

@@ -102,8 +102,10 @@
     var el = ctx.el;
     var lang = language(ctx.dashboard);
     var section = el('section', 'hero');
+    var background = block.layout === 'background';
+    var evening = ctx.dashboard.style === 'evening';
     var height = parseInt(block.height, 10) || 360;
-    section.style.height = height + 'px';
+    if (!background) section.style.height = height + 'px';
 
     if (block.imageId) {
       var img = el('img', 'hero-img');
@@ -163,9 +165,35 @@
     }
     top.appendChild(right);
 
+    // Background layout: the photo fills the whole screen behind the page and
+    // the slot only keeps room for the clock bar; where the cards sit is set
+    // on the page (renderPane, `place`).
+    if (background) {
+      section.classList.add('hero-bg');
+      var bgSlot = el('div', 'hero-slot hero-slot-bg');
+      bgSlot.appendChild(section);
+      bgSlot.appendChild(top);
+      if (!evening) return bgSlot; // the bar sits in the slot, in the page flow
+      top.classList.add('hero-bar');
+      var fit = function () {
+        if (!bgSlot.isConnected) { window.removeEventListener('resize', fit); return; }
+        if (top.offsetHeight) bgSlot.style.height = top.offsetHeight + 'px';
+      };
+      var onBgScroll = function () {
+        if (!bgSlot.isConnected) { window.removeEventListener('scroll', onBgScroll); return; }
+        top.classList.toggle('scrolled', window.scrollY > 4);
+      };
+      window.addEventListener('resize', fit);
+      window.addEventListener('scroll', onBgScroll, { passive: true });
+      requestAnimationFrame(function () { fit(); onBgScroll(); });
+      // The page may still be hidden on the first frame; measure again later.
+      setTimeout(fit, 500);
+      return bgSlot;
+    }
+
     // Evening style: the photo and the top bar stay put while the cards
     // scroll over the photo; the bar darkens once cards slide under it.
-    if (ctx.dashboard.style === 'evening') {
+    if (evening) {
       var slot = el('div', 'hero-slot');
       slot.style.height = height + 'px';
       section.classList.add('hero-fixed');

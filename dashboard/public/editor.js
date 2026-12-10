@@ -667,6 +667,18 @@
     return wrap;
   }
 
+  // Segment of [value, label]; undefined is the default and is not stored.
+  function choiceSegment(block, key, options) {
+    var wrap = h('div', { class: 'seg' });
+    options.forEach(function (o) {
+      wrap.appendChild(h('button', { class: block[key] === o[0] ? 'on' : '', text: o[1], onclick: function () {
+        if (o[0] === undefined) delete block[key]; else block[key] = o[0];
+        markDirty(); render();
+      } }));
+    });
+    return wrap;
+  }
+
   function heightSegment(block) {
     var wrap = h('div', { class: 'seg' });
     [['small', 'Low'], ['medium', 'Normal'], ['large', 'Tall']].forEach(function (o) {
@@ -785,7 +797,13 @@
       f.push(field('Image', upload));
       f.push(uploadStatus);
       f.push(field('Name shown top left (empty = dashboard name)', bound(block, 'title', null, refresh)));
-      f.push(field('Height (px)', bound(block, 'height', { type: 'number', min: 160, max: 900 }, refresh)));
+      f.push(field('Layout', choiceSegment(block, 'layout', [[undefined, 'Banner on top'], ['background', 'Background']])));
+      if (block.layout === 'background') {
+        f.push(field('Place the cards', choiceSegment(block, 'place', [[undefined, 'Top'], ['center', 'Middle'], ['spread', 'Spread'], ['end', 'Bottom']])));
+        f.push(h('p', { class: 'hint', text: 'The photo fills the whole screen behind the page. "Spread" shares the free height evenly between the rows, good on small square panels.' }));
+      } else {
+        f.push(field('Height (px)', bound(block, 'height', { type: 'number', min: 160, max: 900 }, refresh)));
+      }
       f.push(field('Image position (0 = top, 100 = bottom)', bound(block, 'focusY', { type: 'range', min: 0, max: 100 }, refresh)));
       f.push(h('label', { class: 'check' }, [(function () {
         var box = h('input', { type: 'checkbox', checked: block.showWeather !== false });

@@ -728,6 +728,34 @@ html, body {
   }
 }
 :root.style-evening body { overflow-x: hidden; }
+
+/* header image as background of the whole page */
+:root .hero.hero-bg {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0;
+  width: 100%; height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+.hero-bg .hero-shade {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 45%),
+    rgba(0, 0, 0, 0.18);
+}
+/* no stacking context on the slot: the photo (z 0) must stay under the cards */
+.hero-slot-bg > .hero-top:not(.hero-bar) { position: relative; z-index: 2; }
+:root.style-evening .hero-slot.hero-slot-bg { width: auto; margin: 0; }
+.page.page-hero-bg { min-height: 100vh; align-content: start; }
+.page.page-hero-bg > * { position: relative; z-index: 1; }
+.page.page-hero-bg > .hero-slot-bg { position: static; z-index: auto; }
+.page.place-center { align-content: center; }
+/* spread: rows share the free height, and button rows inside a block too */
+.page.place-spread { align-content: stretch; }
+.page.place-spread > .block,
+.page.place-spread > .quick-block { align-self: stretch; display: flex; flex-direction: column; }
+.page.place-spread .grid.fill,
+.page.place-spread .quick-row.quick-cols { flex: 1 1 auto; align-content: space-evenly; }
+.page.place-end { align-content: end; }
 :root.style-evening .tile {
   background: linear-gradient(180deg, rgba(52, 46, 40, 0.85), rgba(32, 29, 26, 0.88));
   border: 1px solid var(--line);

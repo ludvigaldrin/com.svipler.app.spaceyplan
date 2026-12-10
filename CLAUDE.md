@@ -135,6 +135,13 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.
+- Header image as background (2026-12-10, Ludvig): hero `layout: 'background'`
+  pins the photo behind the whole page (fixed, z 0) and the slot keeps only the
+  clock bar; `place` top|center|spread|end sets where the cards sit
+  (page classes `page-hero-bg place-*`, page min-height 100vh). `spread` also
+  spaces the rows inside buttons/quick blocks that have a number per row.
+  The slot must not get a z-index, or the photo paints over the cards.
+  Verified on the fake backend in desktop Chrome only, not on the Shelly.
 - Hero images are uploaded from the editor (resized to 2000 px JPEG) to userdata
   as `dash_*.jpg` and served at `/media/`.
 

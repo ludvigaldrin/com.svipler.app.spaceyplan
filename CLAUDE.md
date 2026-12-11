@@ -129,9 +129,10 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   Flows/Advanced Flows (`flowId`, `flowType`; list via `GET /homeyFlows`); the
   press then starts it directly with `api.flow.triggerFlow`/`triggerAdvancedFlow`
   (owner API token, scope homey.flow.start), else the `spaceyplan_button` card
-  fires as before. The old comment in app.js said Athom blocks apps from
-  starting Flows; with the owner token it works: chosen Flows start on the
-  real Homey (Ludvig, 2026-12-10). Icon picker grid in
+  fires as before. CORRECTION 2026-12-11: the app's owner token lacks
+  homey.flow.start; on the real Homey a chosen Flow fails with "Missing scopes"
+  (shown on the tile). The 2026-12-10 "works" was most likely the card path.
+  The old app.js comment (apps cannot start Flows) was right. Icon picker grid in
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.

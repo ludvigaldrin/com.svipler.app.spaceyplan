@@ -132,8 +132,8 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   fires as before. 2026-12-11: Homey refused the direct start of "Skalskydd
   på" with "Missing Scopes" although a start worked on 2026-12-10; cause
   unknown, so direct start is unreliable. A scope error now fires the button
-  card instead; Flow "Dashboard: Skalskydd på" (WHEN button På THEN start
-  "Skalskydd på") does the starting; the Av one was left for Ludvig to make. Errors other than scope errors show on the tile. Icon picker grid in
+  card instead; Flows "Dashboard: Skalskydd på" and "Dashboard: Skalskydd av"
+  (WHEN button På/Av THEN start "Skalskydd på"/"Skalskydd av") do the starting. Errors other than scope errors show on the tile. Icon picker grid in
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.

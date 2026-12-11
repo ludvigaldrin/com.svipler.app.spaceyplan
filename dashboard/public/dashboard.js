@@ -551,10 +551,6 @@
   function openMenu() {
     els.menu.replaceChildren();
 
-    var refresh = el('button', 'menu-item', 'Refresh');
-    refresh.addEventListener('click', function () { location.reload(); });
-    els.menu.appendChild(refresh);
-
     if (state.dashboards.length > 1) {
       els.menu.appendChild(el('div', 'menu-label', 'Dashboard'));
       state.dashboards.forEach(function (dashboard) {
@@ -577,12 +573,10 @@
       });
     }
 
-    if (state.dashboard) {
-      var refresh = el('button', 'menu-item', state.dashboard.language === 'en' ? 'Refresh' : 'Uppdatera');
-      refresh.title = 'Reload rooms, devices and floor plans';
-      refresh.addEventListener('click', function () { closeMenu(); location.reload(); });
-      els.menu.appendChild(refresh);
-    }
+    var refresh = el('button', 'menu-item', state.dashboard && state.dashboard.language !== 'en' ? 'Uppdatera' : 'Refresh');
+    refresh.title = 'Reload the page: layout, rooms, devices and floor plans';
+    refresh.addEventListener('click', function () { closeMenu(); location.reload(); });
+    els.menu.appendChild(refresh);
 
     var fullscreen = el('button', 'menu-item', 'Fullscreen');
     fullscreen.addEventListener('click', function () {

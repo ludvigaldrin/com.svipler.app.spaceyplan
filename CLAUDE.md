@@ -132,7 +132,11 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   fires as before. CORRECTION 2026-12-11: the app's owner token lacks
   homey.flow.start; on the real Homey a chosen Flow fails with "Missing scopes"
   (shown on the tile). The 2026-12-10 "works" was most likely the card path.
-  The old app.js comment (apps cannot start Flows) was right. Icon picker grid in
+  The old app.js comment (apps cannot start Flows) was right.
+  Cause of "worked yesterday": button ids are shared with a duplicated
+  dashboard and the press used the first dashboard's button (no flowId, so the
+  card). 8093898 looked it up in the pressed dashboard, which had a flowId.
+  Now a "scope" error falls back to firing the card. Icon picker grid in
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.

@@ -122,12 +122,19 @@ class SpaceHomeyApp extends Homey.App {
     const button = (await this.findFlowButton(buttonId, dashboardId)) ||
       (await this.getFlowButtons()).find(b => b.id === buttonId);
     if (!button) throw new Error(`Unknown button: ${buttonId}`);
-    // A button with a chosen Flow starts it directly (owner API token, scope
-    // homey.flow.start). Only Flows saved on a button can be started this way.
+    // A button with a chosen Flow tries to start it directly. The app's owner
+    // token lacks homey.flow.start on a real Homey ("Missing scopes",
+    // 2026-12-11), so then the "Dashboard button pressed" card fires instead,
+    // as it always did; other errors are shown on the tile.
     if (button.flowId) {
-      if (button.flowType === 'advanced') await this.api.flow.triggerAdvancedFlow({ id: button.flowId });
-      else await this.api.flow.triggerFlow({ id: button.flowId });
-      return;
+      try {
+        if (button.flowType === 'advanced') await this.api.flow.triggerAdvancedFlow({ id: button.flowId });
+        else await this.api.flow.triggerFlow({ id: button.flowId });
+        return;
+      } catch (error) {
+        if (!/scope/i.test(error.message || '')) throw error;
+        this.log(`Starting Flow ${button.flowId} not allowed (${error.message}); firing the button card instead`);
+      }
     }
     if (!this.dashboardButtonTrigger) {
       throw new Error('Dashboard button trigger card not registered');

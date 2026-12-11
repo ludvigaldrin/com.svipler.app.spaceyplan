@@ -200,6 +200,7 @@ html, body {
 .button-tile .material-symbols-outlined { margin-bottom: 10px; font-size: 32px; color: var(--accent); }
 .button-tile:active, .button-tile.pressed { background: var(--card-pressed); }
 .button-tile.failed { outline: 2px solid var(--danger); }
+.button-tile.failed .tile-status { color: var(--danger); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 .tile-missing { color: var(--muted); cursor: default; }
 

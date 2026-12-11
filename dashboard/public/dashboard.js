@@ -236,14 +236,20 @@
     var tile = el('button', 'tile button-tile');
     tile.appendChild(symbol(item.icon || 'play_arrow'));
     tile.appendChild(el('div', 'tile-name', item.label || ''));
-    tile.appendChild(el('div', 'tile-status', 'Flow'));
+    var status = el('div', 'tile-status', 'Flow');
+    tile.appendChild(status);
     tile.addEventListener('click', async function () {
       tile.classList.add('pressed');
+      tile.classList.remove('failed');
+      status.textContent = 'Flow';
       try {
-        await window.Homey.api('POST', '/flowButtons/' + encodeURIComponent(item.id) + '/press', {});
+        await window.Homey.api('POST', '/flowButtons/' + encodeURIComponent(item.id) + '/press',
+          { dashboardId: state.dashboard && state.dashboard.id });
       } catch (error) {
+        // Shown on the tile itself: a wall panel has no hover for a tooltip.
         tile.classList.add('failed');
         tile.title = error.message;
+        status.textContent = error.message;
       }
       setTimeout(function () { tile.classList.remove('pressed'); }, 400);
     });

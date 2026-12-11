@@ -72,6 +72,26 @@ class SpaceHomeyApp extends Homey.App {
     await this.startExternalDashboard();
   }
 
+  async findFlowButton(buttonId, dashboardId) {
+    if (!dashboardId) return null;
+    const dashboard = (await this.getDashboards()).find(d => d.id === dashboardId);
+    for (const page of dashboard ? dashboard.pages : []) {
+      for (const block of page.blocks) {
+        if (block.type !== 'buttons') continue;
+        const item = (block.items || []).find(i => i.id === buttonId && i.kind === 'flow');
+        if (item) {
+          return {
+            id: item.id,
+            name: item.label || item.id,
+            flowId: item.flowId || null,
+            flowType: item.flowType === 'advanced' ? 'advanced' : 'flow'
+          };
+        }
+      }
+    }
+    return null;
+  }
+
   // Every `buttons` block item of kind "flow", across all dashboards.
   async getFlowButtons() {
     const buttons = [];
@@ -96,8 +116,11 @@ class SpaceHomeyApp extends Homey.App {
     return buttons;
   }
 
-  async pressFlowButton(buttonId) {
-    const button = (await this.getFlowButtons()).find(b => b.id === buttonId);
+  // A duplicated dashboard shares button ids with the original, so the
+  // button is looked up in the dashboard it was pressed on.
+  async pressFlowButton(buttonId, dashboardId) {
+    const button = (await this.findFlowButton(buttonId, dashboardId)) ||
+      (await this.getFlowButtons()).find(b => b.id === buttonId);
     if (!button) throw new Error(`Unknown button: ${buttonId}`);
     // A button with a chosen Flow starts it directly (owner API token, scope
     // homey.flow.start). Only Flows saved on a button can be started this way.

@@ -129,11 +129,11 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   Flows/Advanced Flows (`flowId`, `flowType`; list via `GET /homeyFlows`); the
   press then starts it directly with `api.flow.triggerFlow`/`triggerAdvancedFlow`
   (owner API token, scope homey.flow.start), else the `spaceyplan_button` card
-  fires as before. 2026-12-11, open: direct start worked on the real Homey on
-  2026-12-10 (no Flow listens to the button card, so it can only have been
-  the direct start), then failed with "Missing scopes" after 8093898 made the
-  press use the button of the pressed dashboard (a duplicate) instead of the
-  first dashboard's. Cause not found yet; the tile error now names the Flow. Icon picker grid in
+  fires as before. 2026-12-11: Homey refused the direct start of "Skalskydd
+  på" with "Missing Scopes" although a start worked on 2026-12-10; cause
+  unknown, so direct start is unreliable. A scope error now fires the button
+  card instead; Flows "Dashboard: Skalskydd på/av" (WHEN button THEN start the
+  Flow) do the starting. Errors other than scope errors show on the tile. Icon picker grid in
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.

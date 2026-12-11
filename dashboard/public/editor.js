@@ -1029,7 +1029,7 @@
         markDirty(); render();
       } }));
       if (data.flowsError) f.push(h('p', { class: 'hint error', text: 'Could not list your Flows: ' + data.flowsError }));
-      f.push(h('p', { class: 'hint', text: '"Runs a Flow": choose the Flow to start. Or leave it on "Flow card" and in a Flow use WHEN "Dashboard button … was pressed". "Controls a device" shows the device with icon and live status, no Flow needed.' }));
+      f.push(h('p', { class: 'hint', text: '"Runs a Flow": the surest way is a Flow WHEN "Dashboard button … was pressed" THEN start your Flow. A Flow chosen in the list is started directly when Homey allows it (it may refuse with "Missing Scopes"); then the card fires instead. "Controls a device" shows the device with icon and live status, no Flow needed.' }));
     }
 
     if (block.type === 'devices') {

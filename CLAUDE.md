@@ -129,14 +129,11 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   Flows/Advanced Flows (`flowId`, `flowType`; list via `GET /homeyFlows`); the
   press then starts it directly with `api.flow.triggerFlow`/`triggerAdvancedFlow`
   (owner API token, scope homey.flow.start), else the `spaceyplan_button` card
-  fires as before. CORRECTION 2026-12-11: the app's owner token lacks
-  homey.flow.start; on the real Homey a chosen Flow fails with "Missing scopes"
-  (shown on the tile). The 2026-12-10 "works" was most likely the card path.
-  The old app.js comment (apps cannot start Flows) was right.
-  Cause of "worked yesterday": button ids are shared with a duplicated
-  dashboard and the press used the first dashboard's button (no flowId, so the
-  card). 8093898 looked it up in the pressed dashboard, which had a flowId.
-  Now a "scope" error falls back to firing the card. Icon picker grid in
+  fires as before. 2026-12-11, open: direct start worked on the real Homey on
+  2026-12-10 (no Flow listens to the button card, so it can only have been
+  the direct start), then failed with "Missing scopes" after 8093898 made the
+  press use the button of the pressed dashboard (a duplicate) instead of the
+  first dashboard's. Cause not found yet; the tile error now names the Flow. Icon picker grid in
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.

@@ -1,6 +1,8 @@
 'use strict';
 
 const Homey = require('homey');
+// Before homey-api: keeps its socket client off Node 22's WebSocket (crash fix).
+require('./lib/forceNodeWebSocket');
 const { HomeyAPI } = require('homey-api');
 const CapabilityManager = require('./lib/CapabilityManager');
 const SubscriptionManager = require('./lib/SubscriptionManager');

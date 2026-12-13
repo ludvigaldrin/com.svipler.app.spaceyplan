@@ -178,6 +178,16 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   name. Verified with a stubbed Homey only, not yet on the real Homey.
 
 ## Findings
+- 2026-12-13: crash report (v0.5.0, Homey 13.5.5, Node 22, mail of 2026-12-12):
+  `RangeError: Maximum call stack size exceeded` in engine.io-client's
+  WS.doClose. homey-api 3.11.3 -> socket.io-client 2.5.0 -> engine.io-client
+  3.5.4 picks Node 22's global WebSocket (undici); closing a socket that failed
+  while connecting loops error -> close until the stack overflows. Reproduced
+  locally; `lib/forceNodeWebSocket.js` (required in app.js before homey-api)
+  loads the transport with the global hidden so it uses its own `ws` 7.
+  Verified with the local repro only; not yet on the real Homey. The many
+  404 "Could not find that Device" lines before it are plans that still hold
+  deleted devices: noise, not the crash.
 - 2026-11-27 (user report, v0.3.1): Hue lights report dim changes while off, and the
   dim renderer set "on" for any dim > 0, so lights showed on until reload. On/off now
   comes from onoff only (dim > 0 just for devices without onoff), widget and dashboard

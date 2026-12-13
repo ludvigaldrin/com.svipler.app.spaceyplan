@@ -163,5 +163,8 @@
   },
   "0.5.0": {
     "en": "Bigger values option for the floor plan, Homey Logic variables on the floor plan, and for the external dashboard: Västtrafik departures, a Tabata interval timer, buttons per row for Quick actions and duplicating dashboards."
+  },
+  "0.6.0": {
+    "en": "Fixes a crash on Homey 13 when the connection to Homey's API dropped. External dashboard: buttons can start a chosen Flow or Advanced Flow, get an icon picker, a fixed number per row and a height; a button can change with a Logic variable (e.g. alarm on/off) with its own label, Flow and colour; the header image can be the page background; the bottom menu hides and comes up from a small arrow; Västtrafik can hide departures leaving within a few minutes."
   }
 }

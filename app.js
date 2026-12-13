@@ -15,6 +15,25 @@ if (!global.fetch) {
   });
 }
 
+
+// The states a flow button can press: its own and, for a button that changes
+// with a Logic variable (`when`), the alternate one (`alt`, own id).
+function flowButtonStates(item) {
+  if (!item || item.kind !== 'flow') return [];
+  const shape = (b, note) => ({
+    id: b.id,
+    name: b.label || b.id,
+    note,
+    flowId: b.flowId || null,
+    flowType: b.flowType === 'advanced' ? 'advanced' : 'flow'
+  });
+  const states = [shape(item, '')];
+  if (item.when && item.alt && item.alt.id) {
+    states.push(shape({ ...item.alt, label: item.alt.label || item.label }, ` (${item.label || item.id}, when the variable matches)`));
+  }
+  return states;
+}
+
 class SpaceHomeyApp extends Homey.App {
   constructor(...args) {
     super(...args);
@@ -78,21 +97,18 @@ class SpaceHomeyApp extends Homey.App {
     for (const page of dashboard ? dashboard.pages : []) {
       for (const block of page.blocks) {
         if (block.type !== 'buttons') continue;
-        const item = (block.items || []).find(i => i.id === buttonId && i.kind === 'flow');
-        if (item) {
-          return {
-            id: item.id,
-            name: item.label || item.id,
-            flowId: item.flowId || null,
-            flowType: item.flowType === 'advanced' ? 'advanced' : 'flow'
-          };
+        for (const item of block.items || []) {
+          const state = flowButtonStates(item).find(b => b.id === buttonId);
+          if (state) return state;
         }
       }
     }
     return null;
   }
 
-  // Every `buttons` block item of kind "flow", across all dashboards.
+  // Every `buttons` block item of kind "flow", across all dashboards. A button
+  // that changes with a Logic variable lists its second state too, under its
+  // own id, so a Flow card can listen for each state.
   async getFlowButtons() {
     const buttons = [];
     for (const dashboard of await this.getDashboards()) {
@@ -100,15 +116,11 @@ class SpaceHomeyApp extends Homey.App {
         for (const block of page.blocks) {
           if (block.type !== 'buttons') continue;
           for (const item of block.items || []) {
-            // A duplicated dashboard shares its buttons' ids with the original.
-            if (item.kind !== 'flow' || buttons.some(b => b.id === item.id)) continue;
-            buttons.push({
-              id: item.id,
-              name: item.label || item.id,
-              description: `${dashboard.name} / ${page.name}`,
-              flowId: item.flowId || null,
-              flowType: item.flowType === 'advanced' ? 'advanced' : 'flow'
-            });
+            for (const state of flowButtonStates(item)) {
+              // A duplicated dashboard shares its buttons' ids with the original.
+              if (buttons.some(b => b.id === state.id)) continue;
+              buttons.push({ ...state, description: `${dashboard.name} / ${page.name}${state.note}` });
+            }
           }
         }
       }

@@ -138,6 +138,19 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   the editor. `columns` (1-8) now means "this many per row, rows filled" like
   quick actions (empty = old square tiles); `buttonHeight` small/medium/large.
   Editor previews draw buttons and quick actions as filled button rows.
+- Bottom nav hides (2026-12-13, Ludvig): in `evening` the nav lies over the
+  page and is down by default; only an up-arrow tab shows. Tap it and the nav
+  comes up; it goes down after 8 s without a tap (`NAV_HIDE_MS`, held while
+  the menu is open) or via its own hide button. Taps only, no swipe, so the
+  panel's own edge gestures are not disturbed. Page bottom padding 130 -> 64 px.
+- Conditional flow button (2026-12-13, Ludvig): a flow button may have
+  `when` {variableId, op is|not, value} (a Logic variable, exact text match)
+  and `alt` {id, label, icon, flowId, flowType, tone red|green|accent|plain}.
+  While the condition holds the tile shows `alt`. The press fires the state
+  the tile shows (not re-evaluated on the server); `alt` has its own id so the
+  button card can listen for each state. Unknown value = no press. Value via
+  /deviceValues + live `var:` subscription, plus a 60 s poll and re-reads 3 s
+  and 10 s after a press. Verified on a fake backend only (2026-12-13).
 - Header image as background (2026-12-10, Ludvig): hero `layout: 'background'`
   pins the photo behind the whole page (fixed, z 0) and the slot keeps only the
   clock bar; `place` top|center|spread|end sets where the cards sit

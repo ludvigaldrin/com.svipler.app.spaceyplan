@@ -648,6 +648,30 @@ html, body {
   cursor: pointer;
 }
 .nav-item .material-symbols-outlined { font-size: 30px; }
+.bottom-nav { transition: transform 0.25s ease, opacity 0.25s ease; }
+.bottom-nav.nav-down { transform: translate(-50%, calc(100% + 20px)); opacity: 0; pointer-events: none; }
+.nav-item.nav-hide { flex: 0 0 auto; width: 56px; justify-content: center; }
+.nav-show[hidden] { display: none; }
+.nav-show {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  z-index: 24;
+  width: 72px; height: 40px;
+  margin-left: -36px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--nav-bg, var(--card));
+  color: var(--muted);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  cursor: pointer;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.nav-show .material-symbols-outlined { font-size: 30px; }
+.nav-show.nav-down { transform: translateY(60px); opacity: 0; pointer-events: none; }
 .nav-item.active { color: var(--accent); }
 .nav-item.active::after { content: ''; position: absolute; bottom: -2px; width: 44px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 
@@ -676,7 +700,7 @@ html, body {
   background-attachment: fixed;
 }
 :root.style-evening .topbar { display: none; }
-:root.style-evening .page { padding-top: 0; padding-bottom: 130px; column-gap: 16px; }
+:root.style-evening .page { padding-top: 0; padding-bottom: 64px; column-gap: 16px; }
 :root.style-evening .menu { top: auto; bottom: 110px; right: max(14px, calc(50% - 550px)); background: var(--sheet); }
 :root.style-evening .card {
   background: linear-gradient(180deg, rgba(48, 43, 37, 0.8), rgba(30, 27, 24, 0.82));
@@ -837,3 +861,27 @@ html, body {
 .room-mini:empty { display: none; }
 .room-mini .room-badge { padding: 1px 7px; font-size: 0.72rem; }
 .room-mini .room-badge .material-symbols-outlined { font-size: 14px; }
+
+/* flow button that changes with a Logic variable: colour of its second state
+   (rgba only: the Shelly's WebView rejects #rrggbbaa and color-mix) */
+:root .tile.button-tile.tone-red {
+  background: linear-gradient(180deg, rgba(185, 38, 38, 0.78), rgba(120, 20, 20, 0.85));
+  border-color: rgba(248, 113, 113, 0.75);
+  box-shadow: 0 0 22px rgba(220, 38, 38, 0.35);
+  color: #fff;
+}
+:root .tile.button-tile.tone-green {
+  background: linear-gradient(180deg, rgba(34, 140, 74, 0.75), rgba(20, 90, 48, 0.85));
+  border-color: rgba(74, 222, 128, 0.7);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.3);
+  color: #fff;
+}
+:root .tile.button-tile.tone-accent {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.55), rgba(var(--accent-rgb), 0.3));
+  border-color: rgba(var(--accent-rgb), 0.8);
+  box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.3);
+}
+:root .tile.button-tile.tone-red .material-symbols-outlined,
+:root .tile.button-tile.tone-green .material-symbols-outlined,
+:root .tile.button-tile.tone-red .tile-status,
+:root .tile.button-tile.tone-green .tile-status { color: #fff; }

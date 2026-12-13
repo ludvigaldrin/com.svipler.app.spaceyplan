@@ -15,7 +15,7 @@
     frame: document.getElementById('previewFrame')
   };
 
-  var data = { dashboards: [], floors: [], zones: [], devices: [], flows: null, flowsError: null };
+  var data = { dashboards: [], floors: [], zones: [], devices: [], flows: null, flowsError: null, variables: null, variablesError: null };
   var iconPickerFor = null; // id of the button item whose icon grid is open
 
   // Icons offered by the icon picker (Material Symbols names). Any other
@@ -711,6 +711,53 @@
     ]);
   }
 
+  // A flow button can change with a Logic variable: while the condition holds
+  // it shows a second state (label, icon, Flow, colour) with its own id, so a
+  // Flow card can listen for each state.
+  function conditionEditor(item) {
+    var box = h('input', { type: 'checkbox', checked: !!item.when });
+    box.addEventListener('change', function () {
+      if (box.checked) {
+        item.when = { variableId: '', op: 'not', value: '' };
+        item.alt = { id: uid('i_'), label: '', icon: item.icon || 'play_arrow', tone: 'red' };
+      } else {
+        delete item.when; delete item.alt;
+      }
+      markDirty(); render();
+    });
+    var nodes = [h('label', { class: 'check cond-toggle' }, [box, 'Changes with a Logic variable'])];
+    if (!item.when) return nodes;
+    var alt = item.alt;
+    var vars = data.variables || [];
+    var varOptions = [['', data.variables ? 'Choose a variable' : 'Loading variables…']].concat(vars.map(function (v) {
+      return [v.id, v.name + ' (' + v.type + (v.value !== undefined ? ', now ' + v.value : '') + ')'];
+    }));
+    if (item.when.variableId && !vars.some(function (v) { return v.id === item.when.variableId; })) {
+      varOptions.push([item.when.variableId, data.variables ? 'Missing variable' : 'Loading variables…']);
+    }
+    var cond = h('div', { class: 'cond-box' }, [
+      h('div', { class: 'cond-line' }, [
+        h('span', { text: 'When' }),
+        select(varOptions, item.when.variableId, function (v) { item.when.variableId = v; markDirty(); }),
+        select([['is', 'is'], ['not', 'is not']], item.when.op, function (v) { item.when.op = v; markDirty(); }),
+        bound(item.when, 'value', { placeholder: 'value, e.g. DISARMED' })
+      ]),
+      h('div', { class: 'cond-line' }, [
+        h('span', { text: 'show' }),
+        bound(alt, 'label', { placeholder: 'Label (empty = same)' }, renderCenter),
+        iconButton(alt),
+        flowPicker(alt),
+        select([['red', 'Red'], ['green', 'Green'], ['accent', 'Accent colour'], ['plain', 'Plain']], alt.tone || 'red',
+          function (v) { alt.tone = v; markDirty(); })
+      ])
+    ]);
+    if (iconPickerFor === alt.id) cond.appendChild(iconGrid(alt));
+    if (data.variablesError) cond.appendChild(h('p', { class: 'hint error', text: 'Could not list variables: ' + data.variablesError }));
+    cond.appendChild(h('p', { class: 'hint', text: 'Otherwise the button shows its own label, icon and Flow. For the Flow card this state is its own button: "' + (alt.label || item.label || 'Button') + '".' }));
+    nodes.push(cond);
+    return nodes;
+  }
+
   // Which Flow a flow button starts. Empty = the "Dashboard button pressed" card.
   function flowPicker(item) {
     var node = h('select', null, [h('option', { value: '', text: 'Flow card "Dashboard button pressed"' })]);
@@ -1022,6 +1069,7 @@
         }
         var row = h('div', { class: 'item-row button-item' }, parts);
         if (item.kind !== 'device' && iconPickerFor === item.id) row.appendChild(iconGrid(item));
+        if (item.kind !== 'device') conditionEditor(item).forEach(function (n) { row.appendChild(n); });
         f.push(row);
       });
       f.push(h('button', { class: 'btn', text: '+ Add button', onclick: function () {
@@ -1146,6 +1194,11 @@
         data.flows = flows; render();
       }, function (error) {
         data.flowsError = error.message; render();
+      });
+      api('GET', '/variables').then(function (variables) {
+        data.variables = variables; render();
+      }, function (error) {
+        data.variablesError = error.message; render();
       });
     } catch (error) {
       els.center.replaceChildren(h('p', { class: 'hint error', text: 'Could not load: ' + error.message }));

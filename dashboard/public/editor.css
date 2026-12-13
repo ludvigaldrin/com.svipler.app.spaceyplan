@@ -196,3 +196,11 @@ input[type="color"] { padding: 2px; height: 38px; width: 56px; }
 .transit-help ol { margin: 6px 0; padding-left: 18px; }
 .transit-help li { margin: 3px 0; }
 .transit-results .side-item { width: 100%; }
+
+.cond-toggle { flex: 1 1 100%; }
+.cond-box { flex: 1 1 100%; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px; border-radius: 8px; border: 1px dashed var(--line, rgba(128,128,128,0.4)); }
+.cond-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cond-line > span { flex: 0 0 auto; font-size: 0.85rem; opacity: 0.75; }
+.cond-line { min-width: 0; }
+.cond-line input, .cond-line select { flex: 1 1 90px; min-width: 0; }
+.cond-line .btn { flex: 0 0 auto; }

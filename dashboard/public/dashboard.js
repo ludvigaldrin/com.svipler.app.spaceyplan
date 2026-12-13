@@ -34,6 +34,7 @@
     main: document.getElementById('page'),
     dots: document.getElementById('dots'),
     bottomNav: document.getElementById('bottomNav'),
+    navShow: document.getElementById('navShow'),
     saver: document.getElementById('saver'),
     saverClock: document.getElementById('saverClock')
   };
@@ -232,19 +233,74 @@
     paintStatus(entry);
   }
 
-  function flowTile(item) {
+  function variableMatches(when, value) {
+    var same = String(value) === String(when.value || '');
+    return when.op === 'is' ? same : !same;
+  }
+
+  // A flow button with `when` + `alt` shows one of two states after a Logic
+  // variable: `alt` (own label, icon, Flow, colour, id) while the condition
+  // holds, else the button itself. A press fires the state the tile shows;
+  // until the value is known the tile is neutral and does nothing.
+  function flowTile(item, ctx) {
     var tile = el('button', 'tile button-tile');
-    tile.appendChild(symbol(item.icon || 'play_arrow'));
-    tile.appendChild(el('div', 'tile-name', item.label || ''));
+    var iconEl = symbol(item.icon || 'play_arrow');
+    var nameEl = el('div', 'tile-name', item.label || '');
+    tile.appendChild(iconEl);
+    tile.appendChild(nameEl);
     var status = el('div', 'tile-status', 'Flow');
     tile.appendChild(status);
+    var shown = item;
+    var conditional = !!(item.when && item.when.variableId && item.alt && item.alt.id);
+
+    if (conditional) {
+      shown = null;
+      status.textContent = '…';
+      var varDeviceId = 'var:' + item.when.variableId;
+      var show = function (value) {
+        var alt = variableMatches(item.when, value);
+        shown = alt ? Object.assign({}, item, item.alt, { label: item.alt.label || item.label, icon: item.alt.icon || item.icon }) : item;
+        iconEl.textContent = shown.icon || 'play_arrow';
+        nameEl.textContent = shown.label || '';
+        tile.className = 'tile button-tile' + (alt && item.alt.tone && item.alt.tone !== 'plain' ? ' tone-' + item.alt.tone : '');
+        status.textContent = 'Flow';
+        tile.title = '';
+      };
+      var load = function () {
+        return window.Homey.api('POST', '/deviceValues', { devices: [{ deviceId: varDeviceId, capability: 'variable' }] })
+          .then(function (values) {
+            var hit = (values || []).find(function (v) { return v.deviceId === varDeviceId; });
+            if (!hit) throw new Error('Variable unavailable');
+            show(hit.value);
+          })
+          .catch(function (error) {
+            shown = null;
+            tile.className = 'tile button-tile failed';
+            status.textContent = error.message;
+          });
+      };
+      tile.reloadState = load;
+      load();
+      ctx.subscribe([{ deviceId: varDeviceId, capability: 'variable' }]);
+      ctx.onDeviceUpdate(function (data) {
+        if (data.deviceId === varDeviceId) show(data.value);
+      });
+      // Live variable updates are new; a slow poll keeps the tile right anyway.
+      ctx.every(60000, load);
+    }
+
     tile.addEventListener('click', async function () {
+      if (!shown) { if (tile.reloadState) tile.reloadState(); return; }
+      var pressed = shown;
       tile.classList.add('pressed');
       tile.classList.remove('failed');
       status.textContent = 'Flow';
       try {
-        await window.Homey.api('POST', '/flowButtons/' + encodeURIComponent(item.id) + '/press',
+        await window.Homey.api('POST', '/flowButtons/' + encodeURIComponent(pressed.id) + '/press',
           { dashboardId: state.dashboard && state.dashboard.id });
+        // The Flow changes the variable a moment later; read it again in case
+        // the live update does not come.
+        if (tile.reloadState) { setTimeout(tile.reloadState, 3000); setTimeout(tile.reloadState, 10000); }
       } catch (error) {
         // Shown on the tile itself: a wall panel has no hover for a tooltip.
         tile.classList.add('failed');
@@ -321,6 +377,7 @@
       }
       wrap.appendChild(grid);
       var items = block.items || [];
+      var ctx = makeContext();
 
       var deviceItems = items.filter(function (i) { return i.kind === 'device' && i.homeyId; });
       var described = [];
@@ -340,7 +397,7 @@
           await renderTiles([device || { missing: true }], grid, token);
           continue;
         }
-        grid.appendChild(flowTile(item));
+        grid.appendChild(flowTile(item, ctx));
       }
       return wrap;
     },
@@ -494,11 +551,20 @@
       more.addEventListener('click', function (e) {
         e.stopPropagation();
         if (els.menu.hidden) openMenu(); else closeMenu();
+        navTouched();
       });
       els.bottomNav.appendChild(more);
+      var hide = el('button', 'nav-item nav-hide');
+      hide.setAttribute('aria-label', sv ? 'Dölj' : 'Hide');
+      hide.appendChild(symbol('expand_more'));
+      hide.addEventListener('click', function (e) { e.stopPropagation(); setNavOpen(false); });
+      els.bottomNav.appendChild(hide);
       els.bottomNav.hidden = false;
+      els.navShow.hidden = false;
+      setNavOpen(navOpen);
       return;
     }
+    els.navShow.hidden = true;
     els.dots.hidden = pages.length < 2;
     if (pages.length < 2) return;
     pages.forEach(function (page, i) {
@@ -507,6 +573,33 @@
       els.dots.appendChild(tab);
     });
   }
+
+  // The evening bottom nav lies over the page and is down by default: only
+  // an arrow shows. Tap the arrow and it comes up; it goes down again after
+  // NAV_HIDE_MS without a tap on it, or with its own hide button. Taps only,
+  // no swipe: the wall panel's own edge gestures must not compete with it.
+  var NAV_HIDE_MS = 8000;
+  var navOpen = false;
+  var navTimer = null;
+  function setNavOpen(open) {
+    navOpen = open;
+    clearTimeout(navTimer);
+    els.bottomNav.classList.toggle('nav-down', !open);
+    els.navShow.classList.toggle('nav-down', open);
+    if (open) navTimer = setTimeout(autoHideNav, NAV_HIDE_MS);
+    else closeMenu();
+  }
+  // Each tap on the nav restarts the wait.
+  function navTouched() {
+    if (navOpen) setNavOpen(true);
+  }
+  // The menu opens above the nav, so the nav stays while the menu is open.
+  function autoHideNav() {
+    if (!els.menu.hidden) { navTimer = setTimeout(autoHideNav, NAV_HIDE_MS); return; }
+    setNavOpen(false);
+  }
+  els.navShow.addEventListener('click', function (e) { e.stopPropagation(); setNavOpen(true); });
+  els.bottomNav.addEventListener('click', navTouched);
 
   // Horizontal swipe changes page.
   (function () {

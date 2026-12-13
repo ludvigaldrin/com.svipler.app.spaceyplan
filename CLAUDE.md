@@ -150,7 +150,11 @@ HA handshake). **Not yet run on a real Homey / Shelly.**
   the tile shows (not re-evaluated on the server); `alt` has its own id so the
   button card can listen for each state. Unknown value = no press. Value via
   /deviceValues + live `var:` subscription, plus a 60 s poll and re-reads 3 s
-  and 10 s after a press. Verified on a fake backend only (2026-12-13).
+  and 10 s after a press. Verified on a fake backend (2026-12-13). On the real
+  Homey: dashboard "Sovrummet" has one button På (i_vqh3jra) with alt Av
+  (i_tvp8s3u, the old Av button's id, so both card Flows still match), when
+  verisure_state is not DISARMED; renders "På" while disarmed. Press and the
+  red state not yet tried on the real Homey.
 - Header image as background (2026-12-10, Ludvig): hero `layout: 'background'`
   pins the photo behind the whole page (fixed, z 0) and the slot keeps only the
   clock bar; `place` top|center|spread|end sets where the cards sit
